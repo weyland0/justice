@@ -1,0 +1,37 @@
+@page
+@model Justice.Web.Pages.Director.SummaryModel
+@{
+    ViewData["Title"] = "Сводка и оплата";
+}
+<h1>Сводка и оплата</h1>
+<div asp-validation-summary="All" class="validation"></div>
+<section class="panel">
+    <form method="get" class="fields">
+        <label>Начало периода <input type="date" asp-for="From" required /></label>
+        <label>Конец периода (исключая дату) <input type="date" asp-for="To" required /></label>
+        <label>
+            Подразделение
+            <select asp-for="DepartmentId">
+                <option value="">Все доступные</option>
+                @foreach (var department in Model.Departments)
+                {
+                    <option value="@department.Id">@department.Name</option>
+                }
+            </select>
+        </label>
+        <button class="button secondary" type="submit">Показать</button>
+    </form>
+</section>
+<div class="split">
+    <section class="panel">
+        <h2>Принятые задачи</h2>
+        @if (Model.Summary is not null)
+        {
+            <partial name="_Statistics" model="Model.Summary" />
+        }
+    </section>
+    <section class="panel">
+        <h2>Основания решений об оплате</h2>
+        <partial name="_PaymentHistory" model="new PaymentHistoryView(Model.Payments, Model.Clock)" />
+    </section>
+</div>

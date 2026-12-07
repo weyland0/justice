@@ -1,0 +1,32 @@
+@model Justice.Web.Pages.PaymentHistoryView
+@if (Model.Payments.Count == 0)
+{
+    <p class="muted">Решений по оплате за период нет.</p>
+}
+@foreach (var payment in Model.Payments)
+{
+    <details>
+        <summary>@payment.EmployeeName · @Display.Date(payment.From) — @Display.Date(payment.To)</summary>
+        @{
+            var revisions = payment.History
+                .Append(payment.Current)
+                .DistinctBy(revision => revision.Version)
+                .OrderByDescending(revision => revision.Version);
+        }
+        @foreach (var revision in revisions)
+        {
+            <article>
+                <h3>Редакция @revision.Version</h3>
+                <dl class="fact-list">
+                    <dt>Зарплата</dt><dd>@Display.Money(revision.Salary)</dd>
+                    <dt>Премия</dt><dd>@(revision.Bonus is decimal bonus ? Display.Money(bonus) : "—")</dd>
+                    <dt>Обоснование</dt><dd class="preserve">@revision.Reason</dd>
+                    <dt>Автор и дата</dt><dd>@revision.AuthorName · @Model.Clock.Format(revision.SavedAt)</dd>
+                    <dt>Принятых задач</dt><dd>@revision.Statistics.TaskCount</dd>
+                    <dt>Фактические часы</dt><dd>@Display.Number(revision.Statistics.ActualHours)</dd>
+                    <dt>Взвешенные часы</dt><dd>@Display.Number(revision.Statistics.WeightedHours)</dd>
+                </dl>
+            </article>
+        }
+    </details>
+}
