@@ -9,5 +9,6 @@
     <PackageReference Include="MSTest.TestAdapter" Version="3.6.4" />
     <PackageReference Include="MSTest.TestFramework" Version="3.6.4" />
     <ProjectReference Include="../../src/Justice.Contracts/Justice.Contracts.csproj" />
+    <ProjectReference Include="../../src/Justice.Web/Justice.Web.csproj" />
   </ItemGroup>
 </Project>
