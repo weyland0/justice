@@ -308,9 +308,9 @@ public sealed class WorkflowService(
     {
         UserRole.Employee => query.Where(task => task.EmployeeId == user.Id),
         UserRole.Manager => query.Where(task => task.Employee.ManagerId == user.Id),
-        UserRole.Director => query.Where(task => task.Status == WorkStatus.Accepted
-            && db.DepartmentAccess.Any(scope => scope.DirectorId == user.Id
-                && scope.DepartmentId == task.Employee.DepartmentId)),
+        UserRole.Director => query.Where(task => task.Status == WorkStatus.Accepted && task.Employee.DepartmentId != null
+            && (task.Employee.DepartmentId == user.DepartmentId || db.DepartmentAccess.Any(scope =>
+                scope.DirectorId == user.Id && scope.DepartmentId == task.Employee.DepartmentId))),
         _ => query.Where(_ => false)
     };
 

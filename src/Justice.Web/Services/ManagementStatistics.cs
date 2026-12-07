@@ -45,11 +45,14 @@ public sealed partial class ManagementService
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var manager = await access.RequireAsync(actor, cancellationToken, UserRole.Manager);
+        const string operation = "payment.save";
+        var requestLock = $"payment:{actor:D}:{input.RequestId:D}";
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({requestLock}, 0))", cancellationToken);
         await db.Database.ExecuteSqlInterpolatedAsync(
             $"SELECT \"Id\" FROM \"Accounts\" WHERE \"Id\" = {input.EmployeeId} FOR UPDATE", cancellationToken);
         var period = new PeriodQuery(input.From, input.To, input.EmployeeId);
         var employees = await ScopeAsync(manager, period, cancellationToken);
-        const string operation = "payment.save";
         var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(input))));
         var receipt = await db.RequestReceipts.FindAsync([actor, operation, input.RequestId], cancellationToken);
         if (receipt is not null)

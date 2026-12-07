@@ -103,6 +103,8 @@ public sealed class ManagementIntegrationTests
         Assert.AreEqual(6m, statistics.WeightedHours);
         Assert.AreEqual(0, (await service.StatisticsAsync(employee, new PeriodQuery(to.AddMonths(2), to.AddMonths(3)))).TaskCount);
         Assert.AreEqual(6m, (await service.StatisticsAsync(director, period with { DepartmentId = department })).WeightedHours);
+        var workflow = new WorkflowService(db, Accounts(db), service, clock);
+        Assert.AreEqual(WorkStatus.Accepted, (await workflow.GetAsync(director, statistics.Tasks[0].TaskId)).Status);
 
         var request = new SavePaymentRequest(employee, from, to, 30000m, 3000m, "Принятые задачи", null, Guid.NewGuid());
         var first = await service.SavePaymentAsync(manager, request);
@@ -122,6 +124,45 @@ public sealed class ManagementIntegrationTests
         Assert.AreEqual(6m, revised.History[1].Statistics.WeightedHours);
         Assert.AreEqual(6m, (await service.SavePaymentAsync(manager, request)).Current.Statistics.WeightedHours);
         Assert.AreEqual(1, (await service.ListPaymentsAsync(employee, period)).Count);
+    }
+
+    [TestMethod]
+    public async Task SimultaneousPaymentRequestsWithSameIdCannotCreateTwoDecisions()
+    {
+        var otherEmployee = Guid.NewGuid();
+        await using (var setup = new JusticeDb(options))
+        {
+            setup.Accounts.Add(new Account
+            {
+                Id = otherEmployee, Login = "e2", DisplayName = "Другой исполнитель", Role = UserRole.Employee,
+                Status = AccountStatus.Active, ManagerId = manager, DepartmentId = department
+            });
+            await setup.SaveChangesAsync();
+        }
+
+        var today = new DateOnly(2026, 11, 1);
+        var input = new SavePaymentRequest(employee, today, today.AddMonths(1), 30000m, null,
+            "Проверка конкурирующих запросов", null, Guid.NewGuid());
+
+        async Task<string> Save(SavePaymentRequest request)
+        {
+            await using var db = new JusticeDb(options);
+            try
+            {
+                await Management(db).SavePaymentAsync(manager, request);
+                return "saved";
+            }
+            catch (JusticeException exception)
+            {
+                Assert.AreEqual(409, exception.StatusCode);
+                return exception.Error.Code;
+            }
+        }
+
+        var results = await Task.WhenAll(Save(input), Save(input with { EmployeeId = otherEmployee }));
+        CollectionAssert.AreEquivalent(new[] { "saved", "request_conflict" }, results);
+        await using var verification = new JusticeDb(options);
+        Assert.AreEqual(1, await verification.Set<Payment>().CountAsync());
     }
 
     [TestMethod]

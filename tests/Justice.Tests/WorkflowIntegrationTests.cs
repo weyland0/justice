@@ -195,6 +195,35 @@ public sealed class WorkflowIntegrationTests
     }
 
     [TestMethod]
+    public async Task FailedAcceptanceLeavesReportAndTaskInReviewAndAllowsRetry()
+    {
+        var task = await AssignAsync();
+        await RunTimerAsync(task.Id, TimerAction.Start);
+        clock.Advance(TimeSpan.FromHours(2));
+        var stopped = await RunTimerAsync(task.Id, TimerAction.Finish);
+        var submitted = await Call(service => service.SubmitAsync(Employee, task.Id,
+            new SubmitReportRequest("Результат готов", null, stopped.Version, Guid.NewGuid())));
+        var review = new ReviewReportRequest(submitted.Reports[0].Id, ReviewDecision.Accept,
+            null, submitted.Version, Guid.NewGuid());
+
+        await using var db = new JusticeDb(options);
+        await db.Database.ExecuteSqlRawAsync(
+            """ALTER TABLE "WorkTasks" ADD CONSTRAINT "TestAcceptanceFailure" CHECK ("Status" <> 4)""");
+        await Assert.ThrowsExceptionAsync<DbUpdateException>(
+            () => Call(service => service.ReviewAsync(Manager, task.Id, review)));
+        var rolledBack = await Call(service => service.GetAsync(Manager, task.Id));
+        Assert.AreEqual(WorkStatus.InReview, rolledBack.Status);
+        Assert.IsNull(rolledBack.Reports[0].Decision);
+        Assert.IsNull(rolledBack.AcceptedAt);
+        Assert.AreEqual(submitted.Version, rolledBack.Version);
+
+        await db.Database.ExecuteSqlRawAsync("""ALTER TABLE "WorkTasks" DROP CONSTRAINT "TestAcceptanceFailure" """);
+        var retried = await Call(service => service.ReviewAsync(Manager, task.Id, review));
+        Assert.AreEqual(WorkStatus.Accepted, retried.Status);
+        Assert.AreEqual(3m, retried.WeightedHours);
+    }
+
+    [TestMethod]
     public async Task ManagerCanCloseOpenIntervalAndAuditPreviousValues()
     {
         var task = await AssignAsync();
