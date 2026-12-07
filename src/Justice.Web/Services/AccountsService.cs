@@ -23,7 +23,7 @@ public sealed class AccountsService(
     public async Task<UserDto> SignInAsync(LoginRequest input, CancellationToken cancellationToken = default)
     {
         var login = (input.Login ?? "").Trim().ToLowerInvariant();
-        if (login.Length is < 1 or > 100 || input.Password is not { Length: > 0 and <= 200 })
+        if (login.Length is < 1 or > 100 || login.Contains('\0') || input.Password is not { Length: > 0 and <= 200 })
             throw InvalidCredentials();
 
         var account = await db.Accounts.AsNoTracking().SingleOrDefaultAsync(user => user.Login == login, cancellationToken);
@@ -136,7 +136,7 @@ public sealed class AccountsService(
     internal static string Required(string? value, int maxLength, string field, string label)
     {
         var text = (value ?? "").Trim();
-        if (text.Length < 1 || text.Length > maxLength)
+        if (text.Length < 1 || text.Length > maxLength || text.Contains('\0'))
             throw Validation(field, $"Укажите {label} длиной от 1 до {maxLength} символов.");
         return text;
     }

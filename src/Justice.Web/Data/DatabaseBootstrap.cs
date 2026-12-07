@@ -24,6 +24,10 @@ internal static class DatabaseBootstrap
         var password = configuration["Bootstrap:AdminPassword"];
         if (password is not { Length: >= 8 and <= 200 })
             throw new InvalidOperationException("Для первой установки задайте Bootstrap__AdminPassword (8–200 символов).");
+        var departments = configuration.GetSection("Bootstrap:Departments").Get<string[]>()
+            ?? ["Основное подразделение"];
+        db.Departments.AddRange(departments.Select(name => name.Trim()).Where(name => name.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase).Select(name => new Department { Id = Guid.NewGuid(), Name = name }));
         db.Accounts.Add(CreateAccount(hasher, "admin", "Администратор Justice", UserRole.Administrator, password));
         await db.SaveChangesAsync();
     }

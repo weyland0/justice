@@ -5,12 +5,17 @@ using Justice.Web.Data;
 using Justice.Web.Services;
 using Justice.Web.Workflow;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 var initialize = args.Contains("--initialize", StringComparer.Ordinal);
 var builder = WebApplication.CreateBuilder(args.Where(arg => arg != "--initialize").ToArray());
+builder.Logging.ClearProviders();
+builder.Logging.AddConsole();
+if (builder.Configuration["Justice:DataProtectionPath"] is { Length: > 0 } keyPath)
+    builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(keyPath));
 builder.Services.AddDbContext<JusticeDb>(options => options.UseNpgsql(
     builder.Configuration.GetConnectionString("Justice") ??
     throw new InvalidOperationException("Задайте строку подключения ConnectionStrings__Justice.")));

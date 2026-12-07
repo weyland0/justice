@@ -132,11 +132,11 @@ public sealed partial class ManagementService
 
     private async Task<StatisticsDto> ReadStatisticsAsync(IQueryable<Account> employees, PeriodQuery input, CancellationToken ct)
     {
-        var from = companyTime.StartOfDay(input.From);
-        var to = companyTime.StartOfDay(input.To);
+        var startUtc = companyTime.StartOfDay(input.From);
+        var endUtc = companyTime.StartOfDay(input.To);
         var tasks = await (from task in db.Set<WorkTask>().AsNoTracking()
                            join employee in employees on task.EmployeeId equals employee.Id
-                           where task.Status == WorkStatus.Accepted && task.AcceptedAt >= from && task.AcceptedAt < to
+                           where task.Status == WorkStatus.Accepted && task.AcceptedAt >= startUtc && task.AcceptedAt < endUtc
                            orderby task.AcceptedAt, task.Id
                            select new StatisticsRow(task.Id, employee.Id, employee.DisplayName, task.Title,
                                task.AcceptedAt!.Value, task.ActualHours!.Value, task.WeightedHours!.Value, task.AcceptedReportId))
