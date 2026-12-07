@@ -1,0 +1,63 @@
+@page
+@model Justice.Web.Pages.Admin.AccountsModel
+@{
+    ViewData["Title"] = "Учётные записи";
+    var managers = Model.Accounts.Where(account => account.Role == UserRole.Manager && account.Status == AccountStatus.Active);
+}
+<h1>Учётные записи</h1>
+<div asp-validation-summary="All" class="validation"></div>
+<section class="panel">
+    @if (Model.Accounts.Count == 0)
+    {
+        <p class="muted">Учётных записей пока нет.</p>
+    }
+    @foreach (var account in Model.Accounts.OrderBy(account => account.Status != AccountStatus.Pending)
+        .ThenBy(account => account.DisplayName))
+    {
+        <details open="@(account.Id == Model.Input.UserId)">
+            <summary>@account.DisplayName · @account.Login · @Display.Role(account.Role) · @Display.Account(account.Status)</summary>
+            <form method="post" asp-page-handler="Update" class="fields">
+                <input type="hidden" name="Input.UserId" value="@account.Id" />
+                <label>
+                    Статус
+                    <select name="Input.Status">
+                        @foreach (var status in Enum.GetValues<AccountStatus>())
+                        {
+                            <option value="@status" selected="@(account.Status == status)">@Display.Account(status)</option>
+                        }
+                    </select>
+                </label>
+                <label>
+                    Роль
+                    <select name="Input.Role">
+                        @foreach (var role in Enum.GetValues<UserRole>())
+                        {
+                            <option value="@role" selected="@(account.Role == role)">@Display.Role(role)</option>
+                        }
+                    </select>
+                </label>
+                <label>
+                    Подразделение
+                    <select name="Input.DepartmentId">
+                        <option value="">Не выбрано</option>
+                        @foreach (var department in Model.Departments)
+                        {
+                            <option value="@department.Id" selected="@(account.DepartmentId == department.Id)">@department.Name</option>
+                        }
+                    </select>
+                </label>
+                <label>
+                    Менеджер исполнителя
+                    <select name="Input.ManagerId">
+                        <option value="">Не закреплён</option>
+                        @foreach (var manager in managers)
+                        {
+                            <option value="@manager.Id" selected="@(account.ManagerId == manager.Id)">@manager.DisplayName</option>
+                        }
+                    </select>
+                </label>
+                <button class="button" type="submit">Сохранить</button>
+            </form>
+        </details>
+    }
+</section>

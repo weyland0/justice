@@ -1,0 +1,38 @@
+@model StatisticsDto
+<div class="metrics" aria-label="Итоги за период">
+    <div><strong>@Model.TaskCount</strong><span>Принято задач</span></div>
+    <div><strong>@Display.Number(Model.ActualHours)</strong><span>Фактические часы</span></div>
+    <div><strong>@Display.Number(Model.WeightedHours)</strong><span>Взвешенные часы</span></div>
+</div>
+@if (Model.Tasks.Count == 0)
+{
+    <p class="muted">За выбранный период принятых задач нет.</p>
+}
+else
+{
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Задача</th><th>Исполнитель</th><th>Фактические часы</th><th>Взвешенные часы</th></tr></thead>
+            <tbody>
+                @foreach (var entry in Model.Tasks)
+                {
+                    <tr>
+                        <td>
+                            @if (User.IsInRole(nameof(UserRole.Manager)))
+                            {
+                                <a asp-page="/Manager/TaskDetails" asp-route-id="@entry.TaskId">@entry.Title</a>
+                            }
+                            else
+                            {
+                                @entry.Title
+                            }
+                        </td>
+                        <td>@entry.EmployeeName</td>
+                        <td>@Display.Number(entry.ActualHours)</td>
+                        <td>@Display.Number(entry.WeightedHours)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

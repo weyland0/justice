@@ -1,0 +1,117 @@
+{
+  "origin": "https://localhost:7147",
+  "employee_sessions": 50,
+  "tasks_verified_per_employee": 200,
+  "expected_total_fixture_tasks": 10000,
+  "planned_profile_percent": {
+    "task_reads": 70,
+    "timer_and_reports": 20,
+    "statistics": 10
+  },
+  "warmup": {
+    "started_at_utc": "2026-12-07T21:47:19.136574+00:00",
+    "requested_seconds": 300,
+    "elapsed_seconds": 300.132,
+    "throughput_per_second": 183.01,
+    "operations": {
+      "timer": 9482,
+      "detail": 27462,
+      "list": 10985,
+      "report": 1505,
+      "stats": 5492
+    },
+    "regular": {
+      "requests": 49434,
+      "p50_ms": 12,
+      "p95_ms": 2056,
+      "p99_ms": 2092,
+      "maximum_ms": 2390,
+      "statuses": {
+        "200": 46314,
+        "0": 3120
+      },
+      "errors": {
+        "list:0:RemoteDisconnected": 680,
+        "detail:0:RemoteDisconnected": 1701,
+        "timer:0:RemoteDisconnected": 389,
+        "report:0:RemoteDisconnected": 305,
+        "timer:0:ConnectionResetError": 13,
+        "detail:0:ConnectionResetError": 28,
+        "list:0:ConnectionResetError": 4
+      },
+      "operations": {
+        "timer": 9482,
+        "detail": 27462,
+        "list": 10985,
+        "report": 1505
+      }
+    },
+    "statistics": {
+      "requests": 5492,
+      "p50_ms": 8,
+      "p95_ms": 2057,
+      "p99_ms": 2090,
+      "maximum_ms": 2180,
+      "statuses": {
+        "200": 5147,
+        "0": 345
+      },
+      "errors": {
+        "stats:0:RemoteDisconnected": 340,
+        "stats:0:ConnectionResetError": 5
+      },
+      "operations": {
+        "stats": 5492
+      }
+    }
+  },
+  "measurement": {
+    "started_at_utc": "2026-12-07T21:52:19.269111+00:00",
+    "requested_seconds": 900,
+    "elapsed_seconds": 900.182,
+    "throughput_per_second": 356.34,
+    "operations": {
+      "timer": 62958,
+      "detail": 160391,
+      "list": 64152,
+      "report": 1200,
+      "stats": 32071
+    },
+    "regular": {
+      "requests": 288701,
+      "p50_ms": 9,
+      "p95_ms": 24,
+      "p99_ms": 35,
+      "maximum_ms": 392,
+      "statuses": {
+        "200": 288701
+      },
+      "errors": {},
+      "operations": {
+        "timer": 62958,
+        "detail": 160391,
+        "list": 64152,
+        "report": 1200
+      }
+    },
+    "statistics": {
+      "requests": 32071,
+      "p50_ms": 7,
+      "p95_ms": 12,
+      "p99_ms": 18,
+      "maximum_ms": 382,
+      "statuses": {
+        "200": 32071
+      },
+      "errors": {},
+      "operations": {
+        "stats": 32071
+      }
+    }
+  },
+  "checks": {
+    "regular_p95_at_most_2000_ms": true,
+    "statistics_p95_at_most_5000_ms": true,
+    "zero_unexpected_errors": true
+  }
+}

@@ -1,0 +1,10 @@
+@page
+@{
+    ViewData["Title"] = "Доступ ограничен";
+    Response.StatusCode = 403;
+}
+<section class="panel">
+    <h1>Доступ ограничен</h1>
+    <p>У вашей учётной записи нет доступа к этому разделу.</p>
+    <a class="button" asp-page="/Index">На главную</a>
+</section>

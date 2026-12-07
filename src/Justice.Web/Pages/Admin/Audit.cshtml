@@ -1,0 +1,32 @@
+@page
+@model Justice.Web.Pages.Admin.AuditModel
+@{
+    ViewData["Title"] = "Журнал доступа";
+}
+<h1>Журнал доступа</h1>
+<section class="panel">
+    @if (Model.Entries.Count == 0)
+    {
+        <p class="muted">Изменений доступа пока нет.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Дата и время</th><th>Автор</th><th>Операция</th><th>Учётная запись</th><th>Подробности</th></tr></thead>
+                <tbody>
+                    @foreach (var entry in Model.Entries.OrderByDescending(entry => entry.OccurredAt))
+                    {
+                        <tr>
+                            <td>@Model.Clock.Format(entry.OccurredAt)</td>
+                            <td>@entry.ActorName</td>
+                            <td>@entry.Action</td>
+                            <td>@entry.Target</td>
+                            <td class="preserve">@entry.Details</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

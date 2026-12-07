@@ -1,0 +1,17 @@
+@page
+@model LoginModel
+@{
+    ViewData["Title"] = "Вход";
+}
+<section class="panel auth-panel">
+    <h1>Вход в Justice</h1>
+    <form method="post" class="stack">
+        <div asp-validation-summary="All" class="validation"></div>
+        <input type="hidden" asp-for="ReturnUrl" />
+        <label asp-for="Input.Login">Логин</label>
+        <input asp-for="Input.Login" autocomplete="username" required autofocus />
+        <label asp-for="Input.Password">Пароль</label>
+        <input asp-for="Input.Password" type="password" autocomplete="current-password" required />
+        <button type="submit" class="button">Войти</button>
+    </form>
+</section>
