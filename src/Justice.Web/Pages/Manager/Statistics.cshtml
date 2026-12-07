@@ -1,0 +1,62 @@
+@page
+@model Justice.Web.Pages.Manager.StatisticsModel
+@{
+    ViewData["Title"] = "Статистика и оплата";
+}
+<h1>Статистика и оплата</h1>
+<div asp-validation-summary="All" class="validation"></div>
+<section class="panel">
+    <form method="get" class="fields">
+        <label>Начало периода <input type="date" asp-for="From" required /></label>
+        <label>Конец периода (исключая дату) <input type="date" asp-for="To" required /></label>
+        <label>
+            Исполнитель
+            <select asp-for="EmployeeId">
+                <option value="">Все исполнители</option>
+                @foreach (var employee in Model.Employees)
+                {
+                    <option value="@employee.Id">@employee.DisplayName</option>
+                }
+            </select>
+        </label>
+        <button class="button secondary" type="submit">Показать</button>
+    </form>
+</section>
+<div class="split">
+    <section class="panel">
+        <h2>Принятые задачи</h2>
+        @if (Model.Summary is not null)
+        {
+            <partial name="_Statistics" model="Model.Summary" />
+        }
+    </section>
+    <section class="panel">
+        <h2>Решение об оплате</h2>
+        @if (Model.EmployeeId is null || Model.Summary is null)
+        {
+            <p class="muted">Выберите одного исполнителя и сформируйте статистику за период.</p>
+        }
+        else
+        {
+            @if (Model.CurrentPayment is not null)
+            {
+                <p class="muted">Редактируется решение за выбранный период.</p>
+            }
+            <form method="post" asp-page-handler="Save" class="stack">
+                <input type="hidden" name="From" value="@(Model.From?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))" />
+                <input type="hidden" name="To" value="@(Model.To?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))" />
+                <input type="hidden" name="EmployeeId" value="@Model.EmployeeId" />
+                <input type="hidden" name="Input.Version" value="@Model.CurrentPayment?.Current.Version" />
+                <input type="hidden" name="Input.RequestId" value="@Guid.NewGuid()" />
+                <label>Зарплата, ₽ <input asp-for="Input.Salary" type="number" step="0.01" min="0" required /></label>
+                <label>Премия, ₽ <input asp-for="Input.Bonus" type="number" step="0.01" min="0" /></label>
+                <label>Обоснование <textarea asp-for="Input.Reason" maxlength="2000" required></textarea></label>
+                <button class="button" type="submit">Сохранить решение</button>
+            </form>
+        }
+    </section>
+</div>
+<section class="panel">
+    <h2>История решений</h2>
+    <partial name="_PaymentHistory" model="new PaymentHistoryView(Model.Payments, Model.Clock)" />
+</section>

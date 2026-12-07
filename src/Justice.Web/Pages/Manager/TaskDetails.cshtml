@@ -1,0 +1,106 @@
+@page "{id:guid}"
+@model Justice.Web.Pages.Manager.TaskDetailsModel
+@{
+    ViewData["Title"] = Model.Work.Title;
+    var work = Model.Work;
+    var latest = work.Reports.OrderByDescending(report => report.Revision).FirstOrDefault();
+}
+<p><a asp-page="./Tasks">Все задачи</a></p>
+<h1>@work.Title</h1>
+<div asp-validation-summary="All" class="validation"></div>
+<div class="split">
+    <div>
+        <section class="panel">
+            <h2>Задание</h2>
+            <dl class="fact-list">
+                <dt>Исполнитель</dt><dd>@work.EmployeeName</dd>
+                <dt>Статус</dt><dd><span class="status">@Display.Task(work.Status)</span></dd>
+                <dt>Сложность</dt><dd>@Display.Number(work.Coefficient)</dd>
+                <dt>Таймер</dt><dd>@Display.Timer(work.Timer.State)</dd>
+                @if (work.AcceptedAt is not null)
+                {
+                    <dt>Дата приёмки</dt><dd>@Model.Clock.Format(work.AcceptedAt)</dd>
+                    <dt>Фактические часы</dt><dd>@Display.Number(work.ActualHours ?? 0)</dd>
+                    <dt>Взвешенные часы</dt><dd>@Display.Number(work.WeightedHours ?? 0)</dd>
+                }
+            </dl>
+            <h3>Описание</h3>
+            <p class="preserve">@work.Description</p>
+            <h3>Ожидаемый результат</h3>
+            <p class="preserve">@work.ExpectedResult</p>
+        </section>
+        <section class="panel">
+            <h2>Отчёты</h2>
+            @if (latest is null)
+            {
+                <p class="muted">Исполнитель ещё не отправил отчёт.</p>
+            }
+            @foreach (var report in work.Reports.OrderByDescending(report => report.Revision))
+            {
+                <article>
+                    <h3>Версия @report.Revision · @Display.Review(report.Decision)</h3>
+                    <p class="muted">@Model.Clock.Format(report.SubmittedAt)</p>
+                    <p class="preserve">@report.Text</p>
+                    @if (Uri.TryCreate(report.Link, UriKind.Absolute, out var link) &&
+                        (link.Scheme == Uri.UriSchemeHttps || link.Scheme == Uri.UriSchemeHttp))
+                    {
+                        <p><a href="@link.AbsoluteUri" rel="noreferrer">Ссылка на результат</a></p>
+                    }
+                    @if (report.ReviewedAt is not null)
+                    {
+                        <p class="muted">@report.ReviewerName · @Model.Clock.Format(report.ReviewedAt)</p>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(report.Comment))
+                    {
+                        <p class="preserve">@report.Comment</p>
+                    }
+                </article>
+            }
+            @if (latest is not null && work.Status == WorkStatus.InReview)
+            {
+                <form method="post" asp-page-handler="Review" asp-route-id="@work.Id" class="stack">
+                    <input type="hidden" name="Review.ReportId" value="@latest.Id" />
+                    <input type="hidden" name="Review.Version" value="@work.Version" />
+                    <input type="hidden" name="Review.RequestId" value="@Guid.NewGuid()" />
+                    <label>
+                        Комментарий к результату проверки
+                        <textarea asp-for="Review.Comment" maxlength="2000"></textarea>
+                    </label>
+                    <small class="muted">Комментарий обязателен при возврате отчёта.</small>
+                    <div class="actions">
+                        <button class="button" type="submit" name="Review.Decision" value="Accept">Принять</button>
+                        <button class="button secondary" type="submit" name="Review.Decision" value="Return">Вернуть на доработку</button>
+                    </div>
+                </form>
+            }
+        </section>
+    </div>
+    <section class="panel">
+        <h2>Интервалы работы</h2>
+        <p class="muted">@Model.Clock.Zone.Id</p>
+        @if (work.Intervals.Count == 0)
+        {
+            <p class="muted">Интервалов пока нет.</p>
+        }
+        @foreach (var interval in work.Intervals.OrderBy(interval => interval.Start))
+        {
+            <article>
+                <p>@Model.Clock.Format(interval.Start) — @(interval.End is null ? "идёт учёт" : Model.Clock.Format(interval.End))</p>
+                @if (work.Status != WorkStatus.Accepted)
+                {
+                    <details>
+                        <summary>Исправить интервал</summary>
+                        <form method="post" asp-page-handler="Correct" asp-route-id="@work.Id" class="stack">
+                            <input type="hidden" name="Correction.IntervalId" value="@interval.Id" />
+                            <input type="hidden" name="Correction.Version" value="@interval.Version" />
+                            <label>Начало <input type="datetime-local" name="Correction.Start" value="@Model.Clock.Input(interval.Start)" required /></label>
+                            <label>Конец <input type="datetime-local" name="Correction.End" value="@Model.Clock.Input(interval.End)" required /></label>
+                            <label>Причина <textarea name="Correction.Reason" maxlength="2000" required></textarea></label>
+                            <button class="button secondary" type="submit">Сохранить исправление</button>
+                        </form>
+                    </details>
+                }
+            </article>
+        }
+    </section>
+</div>

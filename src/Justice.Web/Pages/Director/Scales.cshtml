@@ -1,0 +1,79 @@
+@page
+@model Justice.Web.Pages.Director.ScalesModel
+@{
+    ViewData["Title"] = "Шкалы сложности";
+}
+<h1>Шкалы сложности</h1>
+<div asp-validation-summary="All" class="validation"></div>
+<div class="split">
+    <section class="panel">
+        <h2>Версии</h2>
+        @if (Model.Scales.Count == 0)
+        {
+            <p class="muted">Версий шкалы пока нет.</p>
+        }
+        @foreach (var version in Model.Scales)
+        {
+            <details>
+                <summary>@version.Name · @(version.EffectiveAt is null ? "Проект" : $"Действует с {Model.Clock.Format(version.EffectiveAt)}")</summary>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Новизна</th><th>Квалификация</th><th>Коэффициент</th></tr></thead>
+                        <tbody>
+                            @foreach (var option in version.Options)
+                            {
+                                <tr><td>@option.Novelty</td><td>@option.Qualification</td><td>@Display.Number(option.Coefficient)</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                @if (version.EffectiveAt is null)
+                {
+                    <form method="post" asp-page-handler="Publish" asp-route-id="@version.Id" class="fields">
+                        <label>
+                            Вступает в силу · @Model.Clock.Zone.Id
+                            <input name="Effective" type="datetime-local" required />
+                        </label>
+                        <button class="button" type="submit">Утвердить версию</button>
+                    </form>
+                }
+            </details>
+        }
+    </section>
+    <section class="panel">
+        <h2>Новая версия</h2>
+        <form method="post" asp-page-handler="Create" class="stack">
+            <label>Название <input asp-for="Input.Name" required /></label>
+            <div class="stack" id="scale-options">
+                @for (var index = 0; index < Model.Input.Options.Count; index++)
+                {
+                    <fieldset class="fields">
+                        <legend>Сочетание @(index + 1)</legend>
+                        <input type="hidden" name="Input.Options.Index" value="@index" />
+                        <label>Новизна <input asp-for="Input.Options[index].Novelty" required /></label>
+                        <label>Квалификация <input asp-for="Input.Options[index].Qualification" required /></label>
+                        <label>Коэффициент <input asp-for="Input.Options[index].Coefficient" type="number" step="any" min="0.000001" required /></label>
+                        <button class="button secondary remove-option" type="button">Удалить сочетание</button>
+                    </fieldset>
+                }
+            </div>
+            <div class="actions">
+                <button class="button secondary" type="button" id="add-scale-option">Добавить сочетание</button>
+                <button class="button" type="submit">Создать проект версии</button>
+            </div>
+        </form>
+    </section>
+</div>
+<template id="scale-option-template">
+    <fieldset class="fields">
+        <legend>Сочетание</legend>
+        <input type="hidden" name="Input.Options.Index" value="__index__" />
+        <label>Новизна <input name="Input.Options[__index__].Novelty" required /></label>
+        <label>Квалификация <input name="Input.Options[__index__].Qualification" required /></label>
+        <label>Коэффициент <input name="Input.Options[__index__].Coefficient" type="number" step="any" min="0.000001" value="1" required /></label>
+        <button class="button secondary remove-option" type="button">Удалить сочетание</button>
+    </fieldset>
+</template>
+@section Scripts {
+    <script src="~/js/scale-options.js" asp-append-version="true" defer></script>
+}
