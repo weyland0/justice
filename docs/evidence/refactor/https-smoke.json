@@ -1,0 +1,16 @@
+{
+  "executedAt": "2026-12-13T17:16:19.379658+00:00",
+  "checks": [
+    "T-03/T-12 assignment, attributes, original response and key conflict",
+    "T-02 roles, foreign record and pagination validation",
+    "T-04 restart after finish and stale timer command",
+    "T-06/T-07/T-08 report versions, immutable snapshots, review and accepted lock",
+    "T-09/T-10 statistics, revised bonus, historical snapshot, overlap and scopes",
+    "T-01/T-02 rejection, reserved login and last administrator",
+    "T-01/T-02 first password change and combined roles",
+    "T-01 revoked session and safe repeated logout"
+  ],
+  "passed": 8,
+  "tlsVerification": true,
+  "note": "HTTPS smoke and regression checks; not the full T-01–T-15 acceptance protocol."
+}

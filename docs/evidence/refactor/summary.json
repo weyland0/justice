@@ -1,0 +1,32 @@
+{
+  "applicationSourceCommit": "bd1d98ebbdb0dff970c62b9f6130ff36d1511587",
+  "applicationSourceSha256": "0518b6fc5e27b065ac5b0253159c0992721b1ff412224c3e7df1dea21111d80d",
+  "applicationSourceHashMethod": "SHA256 of compact JSON array of sorted git ls-files src path/SHA256 pairs",
+  "build": {
+    "errors": 0,
+    "warnings": 0,
+    "sdk": "10.0.100",
+    "includesWpfCrossCompilation": true
+  },
+  "tests": {
+    "passed": 26,
+    "failed": 0,
+    "skipped": 0
+  },
+  "httpsSmokeGroups": 8,
+  "additionalHttpContractChecks": 8,
+  "webForms": {
+    "adminCreate": true,
+    "headCreateScale": true,
+    "managerPages": true,
+    "pageErrors": []
+  },
+  "httpRoutesUnchanged": true,
+  "httpRouteCount": 28,
+  "databaseModelUnchanged": true,
+  "migrationFilesUnchanged": true,
+  "courseDocumentsUnchanged": true,
+  "nativeWindowsExecution": "not_verified",
+  "loadAndRestoreProtocols": "Earlier baseline protocols retained; not rerun for this refactor",
+  "serverEnvironment": "macOS ARM64, local PostgreSQL17.9, isolated synthetic database, verified HTTPS"
+}
