@@ -116,16 +116,124 @@ def select(form, name, label):
     return values[0]
 
 
+def sign_in_web(origin, context, login, password):
+    client = Client(origin, context, cookies=True)
+    url, html = client.request("/Login")
+    form = Forms(html).find(method_input="__RequestVerificationToken")
+    destination, _ = client.form(form, url, {"Input.Login": login, "Input.Password": password})
+    assert "/Login" not in destination, f"Веб-вход не выполнен для {login}."
+    return client
+
+
+def assign_for_access_check(manager, employee_id, title):
+    url, html = manager.request("/Manager/Tasks")
+    form = Forms(html).find(handler="Assign")
+    url, _ = manager.form(form, url, {
+        "Input.EmployeeId": employee_id,
+        "Input.ScaleOptionId": select(form, "Input.ScaleOptionId", "1,5"),
+        "Input.Title": title,
+        "Input.Description": "Тест границ доступа.",
+        "Input.ExpectedResult": "Контрольная запись в рамках своего подразделения.",
+    })
+    assert "/Manager/TaskDetails/" in url
+    task = url.rsplit("/", 1)[1]
+    return "/Manager/TaskDetails/" + task, "/api/tasks/" + task
+
+
+def verify_access(origin, context, password):
+    administrator, manager, other_manager, director = (
+        sign_in_web(origin, context, login, password) for login in ("a1", "m1", "m2", "r1")
+    )
+    employee, other_employee = Client(origin, context), Client(origin, context)
+    e1 = employee.sign_in_employee("e1", password)
+    e3 = other_employee.sign_in_employee("e3", password)
+    unique = uuid.uuid4().hex[:8]
+    own_title, foreign_title = f"Доступная задача {unique}", f"Чужая задача {unique}"
+    foreign_reason = f"Чужое основание оплаты {unique}"
+    own_web, own_api = assign_for_access_check(manager, e1, own_title)
+    foreign_web, foreign_api = assign_for_access_check(other_manager, e3, foreign_title)
+    employee.request(own_api)
+    manager.request(own_web)
+    employee.request(foreign_api, status=404)
+    manager.request(foreign_web, status=404)
+
+    for editor, worker, detail, api in ((manager, employee, own_web, own_api),
+                                       (other_manager, other_employee, foreign_web, foreign_api)):
+        worker.request(api + "/timer", json_data={"action": "Start", "requestId": str(uuid.uuid4())})
+        _, response = worker.request(api + "/timer", json_data={"action": "Finish", "requestId": str(uuid.uuid4())})
+        _, response = worker.request(api + "/reports", json_data={
+            "text": "Отчёт для проверки доступа.", "link": None,
+            "version": json.loads(response)["version"], "requestId": str(uuid.uuid4()),
+        })
+        if worker is other_employee:
+            report = json.loads(response)
+            _, manager_page = manager.request("/Manager/Tasks")
+            token = Forms(manager_page).find(method_input="__RequestVerificationToken")["inputs"]
+            manager.request(detail + "?handler=Review", status=404, data={
+                "__RequestVerificationToken": token["__RequestVerificationToken"],
+                "Review.ReportId": report["reports"][0]["id"], "Review.Version": report["version"],
+                "Review.RequestId": str(uuid.uuid4()), "Review.Decision": "Accept",
+            })
+            unchanged = json.loads(worker.request(api)[1])
+            assert (unchanged["status"], unchanged["version"], unchanged["reports"]) == (
+                "InReview", report["version"], report["reports"],
+            )
+        url, html = editor.request(detail)
+        review_form = Forms(html).find(handler="Review")
+        _, accepted = editor.form(review_form, url, {"Review.Decision": "Accept"})
+        assert "Отчёт принят" in unescape(accepted)
+
+    _, admin_page = administrator.request("/Admin/Accounts")
+    admin_forms = Forms(admin_page)
+    admin_token = admin_forms.find(method_input="__RequestVerificationToken")["inputs"]["__RequestVerificationToken"]
+    foreign_dept = select(admin_forms.find(handler="Update"), "Input.DepartmentId", "Поддержка")
+    _, denied = administrator.request("/Manager/Statistics?handler=Save", status=403,
+                                     data={"__RequestVerificationToken": admin_token})
+    assert "Доступ" in unescape(denied)
+    payments_url, payments = other_manager.request("/Manager/Statistics?EmployeeId=" + e3)
+    assert foreign_reason not in unescape(payments)
+    payment_form = Forms(payments).find(handler="Save")
+    _, saved = other_manager.form(payment_form, payments_url, {
+        "Input.Salary": "37519", "Input.Bonus": "2487", "Input.Reason": foreign_reason,
+    })
+    assert foreign_reason in unescape(saved)
+
+    _, summary = director.request("/Director/Summary")
+    scope_form = next(form for form in Forms(summary).forms if "DepartmentId" in form["options"])
+    own_dept = select(scope_form, "DepartmentId", "Разработка")
+    assert foreign_dept not in {value for value, _ in scope_form["options"]["DepartmentId"]}
+    _, authorized = director.request("/Director/Summary?DepartmentId=" + own_dept, status=200)
+    assert own_title in unescape(authorized)
+    _, forbidden = director.request("/Director/Summary?DepartmentId=" + foreign_dept, status=404)
+    assert "Подразделение недоступно" in unescape(forbidden)
+    for page in (authorized, forbidden):
+        assert foreign_title not in unescape(page) and foreign_reason not in unescape(page)
+    assert "Итоги за период" not in unescape(forbidden)
+
+    for page, available, outside in (
+        (admin_page, ("/Admin/Accounts", "/Admin/Audit"), ("/Manager/Tasks", "/Director/Summary")),
+        (manager.request("/Manager/Tasks")[1], ("/Manager/Tasks", "/Manager/Statistics"), ("/Admin/Accounts", "/Director/Scales")),
+        (summary, ("/Director/Summary", "/Director/Scales"), ("/Admin/Accounts", "/Manager/Tasks")),
+    ):
+        assert all(f'href="{path}"' in page for path in available)
+        assert all(f'href="{path}"' not in page for path in outside)
+    administrator.request("/Admin/Audit")
+    manager.request("/Admin/Audit", status=403)
+    director.request("/Admin/Audit", status=403)
+    web_employee = Client(origin, context, cookies=True)
+    url, html = web_employee.request("/Login")
+    form = Forms(html).find(method_input="__RequestVerificationToken")
+    _, employee_login = web_employee.form(form, url, {"Input.Login": "e1", "Input.Password": password})
+    assert "откройте приложение Justice для Windows" in unescape(employee_login)
+    print("Т-02: своя сводка 200, чужая 404 без статистики и оснований оплаты. Запреты Е1 и М1 с 404 и А1 с 403 сохранены. Навигация и доступ к журналу соответствуют ролям.")
+
+
 def verify(origin, context, password, review):
-    manager = Client(origin, context, cookies=True)
+    manager = sign_in_web(origin, context, "m1", password)
     e1 = Client(origin, context)
     e3 = Client(origin, context)
     e1_id = e1.sign_in_employee("e1", password)
     e3_id = e3.sign_in_employee("e3", password)
-
-    login_url, login_html = manager.request("/Login")
-    login_form = Forms(login_html).find(method_input="__RequestVerificationToken")
-    manager.form(login_form, login_url, {"Input.Login": "m1", "Input.Password": password})
 
     tasks_url, html = manager.request("/Manager/Tasks")
     form = Forms(html).find(handler="Assign")
@@ -193,12 +301,16 @@ def main():
     parser.add_argument("--url", required=True, help="Адрес HTTPS тестового хоста.")
     parser.add_argument("--ca-file", help="PEM сертификат тестового хоста или его УЦ.")
     parser.add_argument("--review", action="store_true", help="Проверить отправку и приёмку отчёта.")
+    parser.add_argument("--access", action="store_true", help="Проверить Т-02 на отдельных синтетических данных.")
     args = parser.parse_args()
     password = os.environ.get("JUSTICE_DEMO_PASSWORD")
     if not password:
         parser.error("Задайте JUSTICE_DEMO_PASSWORD паролем тестовых М1, Е1 и Е3.")
     context = ssl.create_default_context(cafile=args.ca_file)
-    verify(args.url, context, password, args.review)
+    if args.access:
+        verify_access(args.url, context, password)
+    else:
+        verify(args.url, context, password, args.review)
 
 
 if __name__ == "__main__":

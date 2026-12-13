@@ -31,11 +31,14 @@ public sealed class SummaryModel(IAccounts accounts, IManagement management, ICo
         {
             Departments = await accounts.ListDepartmentsAsync(Actor, cancellationToken);
             var period = new PeriodQuery(From.Value, To.Value, DepartmentId: DepartmentId);
-            Summary = await management.StatisticsAsync(Actor, period, cancellationToken);
+            var summary = await management.StatisticsAsync(Actor, period, cancellationToken);
             Payments = await management.ListPaymentsAsync(Actor, period, cancellationToken);
+            Summary = summary;
         }
         catch (JusticeException exception)
         {
+            if (exception.StatusCode == StatusCodes.Status404NotFound)
+                Response.StatusCode = StatusCodes.Status404NotFound;
             ShowError(exception, string.Empty);
         }
     }

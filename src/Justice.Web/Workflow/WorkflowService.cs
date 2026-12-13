@@ -97,7 +97,8 @@ public sealed class WorkflowService(
         await ChangeAsync(actor, taskId, UserRole.Employee, "timer", input.RequestId, input,
             async (task, _, now) =>
             {
-                WorkflowRules.CheckCanTrack(task, input.Action);
+                var nextStatus = WorkTaskState.For(task.Status).Track(task.TimerState, input.Action);
+                WorkInterval? affected;
                 if (input.Action is TimerAction.Start or TimerAction.Resume)
                 {
                     if (await db.Set<WorkInterval>().AnyAsync(interval => interval.EmployeeId == task.EmployeeId
@@ -106,27 +107,38 @@ public sealed class WorkflowService(
                         throw WorkflowRules.Conflict("active_interval", "Завершите текущий интервал работы.");
                     }
 
-                    var interval = new WorkInterval
+                    affected = new WorkInterval
                     {
                         Id = Guid.NewGuid(), TaskId = task.Id, EmployeeId = task.EmployeeId, Start = now
                     };
-                    task.Intervals.Add(interval);
-                    db.Set<WorkInterval>().Add(interval);
+                    task.Intervals.Add(affected);
+                    db.Set<WorkInterval>().Add(affected);
                     task.TimerState = TimerState.Running;
-                    if (task.Status == WorkStatus.Assigned)
-                        task.Status = WorkStatus.InProgress;
-                    return;
+                    task.Status = nextStatus;
+                }
+                else
+                {
+                    var open = task.Intervals.SingleOrDefault(interval => interval.End == null);
+                    if (open is not null)
+                    {
+                        if (now < open.Start)
+                            throw WorkflowRules.Conflict("interval_order", "Текущее время раньше начала интервала.");
+                        open.End = now;
+                        open.Version++;
+                    }
+                    affected = open ?? task.Intervals.MaxBy(interval => interval.Start);
+                    task.TimerState = input.Action == TimerAction.Pause ? TimerState.Paused : TimerState.Finished;
                 }
 
-                var open = task.Intervals.SingleOrDefault(interval => interval.End == null);
-                if (open is not null)
+                var action = input.Action switch
                 {
-                    if (now < open.Start)
-                        throw WorkflowRules.Conflict("interval_order", "Текущее время раньше начала интервала.");
-                    open.End = now;
-                    open.Version++;
-                }
-                task.TimerState = input.Action == TimerAction.Pause ? TimerState.Paused : TimerState.Finished;
+                    TimerAction.Start => "timer_started",
+                    TimerAction.Pause => "timer_paused",
+                    TimerAction.Resume => "timer_resumed",
+                    TimerAction.Finish => "timer_finished",
+                    _ => throw new ArgumentOutOfRangeException(nameof(input))
+                };
+                return new WorkflowAudit(action, IntervalId: affected?.Id);
             }, cancellationToken);
 
     public Task<WorkTaskDto> SubmitAsync(Guid actor, Guid taskId, SubmitReportRequest input,
@@ -137,11 +149,7 @@ public sealed class WorkflowService(
                 var text = WorkflowRules.RequiredText(input.Text, "text", "Результат", 8000);
                 var link = WorkflowRules.OptionalLink(input.Link);
                 WorkflowRules.CheckVersion(task.Version, input.Version);
-                if (task.Status is not (WorkStatus.InProgress or WorkStatus.ChangesRequested)
-                    || task.Intervals.Any(interval => interval.End == null))
-                {
-                    throw WorkflowRules.Conflict("report_state", "Завершите открытый интервал перед отправкой отчёта.");
-                }
+                var nextStatus = WorkTaskState.For(task.Status).Submit(task);
 
                 var report = new WorkReport
                 {
@@ -151,9 +159,9 @@ public sealed class WorkflowService(
                 };
                 task.Reports.Add(report);
                 db.Set<WorkReport>().Add(report);
-                task.Status = WorkStatus.InReview;
+                task.Status = nextStatus;
                 task.TimerState = TimerState.Finished;
-                return Task.CompletedTask;
+                return Task.FromResult<WorkflowAudit?>(new("report_submitted", ReportId: report.Id, Revision: report.Revision));
             }, cancellationToken);
 
     public Task<WorkTaskDto> ReviewAsync(Guid actor, Guid taskId, ReviewReportRequest input,
@@ -168,33 +176,10 @@ public sealed class WorkflowService(
                     comment = WorkflowRules.RequiredText(comment, "comment", "Комментарий", 2000);
                 WorkflowRules.CheckVersion(task.Version, input.Version);
 
-                var report = task.Reports.MaxBy(report => report.Revision);
-                if (task.Status != WorkStatus.InReview || report is null || report.Id != input.ReportId
-                    || report.Decision.HasValue || task.Intervals.Any(interval => interval.End == null))
-                {
-                    throw WorkflowRules.Conflict("review_state", "Текущая версия отчёта недоступна для проверки.");
-                }
-
-                report.Decision = input.Decision;
-                report.Comment = string.IsNullOrEmpty(comment) ? null : comment;
-                report.ReviewedBy = manager.Id;
-                report.ReviewerName = manager.DisplayName;
-                report.ReviewedAt = now;
-                if (input.Decision == ReviewDecision.Accept)
-                {
-                    var hours = WorkflowRules.ClosedTicks(task) / (decimal)TimeSpan.TicksPerHour;
-                    task.Status = WorkStatus.Accepted;
-                    task.AcceptedReportId = report.Id;
-                    task.AcceptedAt = now;
-                    task.ActualHours = hours;
-                    task.WeightedHours = hours * task.Coefficient;
-                }
-                else
-                {
-                    task.Status = WorkStatus.ChangesRequested;
-                    task.TimerState = TimerState.Idle;
-                }
-                return Task.CompletedTask;
+                var report = WorkTaskState.For(task.Status).Review(task, manager, input, comment, now);
+                var action = input.Decision == ReviewDecision.Accept ? "report_accepted" : "report_returned";
+                return Task.FromResult<WorkflowAudit?>(new(action, ReportId: report.Id, Revision: report.Revision,
+                    Reason: report.Comment));
             }, cancellationToken);
 
     public Task<WorkTaskDto> CorrectAsync(Guid actor, Guid taskId, CorrectIntervalRequest input,
@@ -207,8 +192,7 @@ public sealed class WorkflowService(
                 var end = ToDatabasePrecision(input.End);
                 if (end <= start)
                     throw WorkflowRules.Invalid("end", "Конец интервала должен быть позже начала.");
-                if (task.Status == WorkStatus.Accepted)
-                    throw WorkflowRules.Conflict("accepted_task", "Трудозатраты принятой задачи зафиксированы.");
+                WorkTaskState.For(task.Status).CheckCanCorrect();
 
                 var interval = task.Intervals.SingleOrDefault(interval => interval.Id == input.IntervalId)
                     ?? throw WorkflowRules.Missing();
@@ -234,10 +218,11 @@ public sealed class WorkflowService(
                 interval.Start = start;
                 interval.End = end;
                 interval.Version++;
+                return null;
             }, cancellationToken);
 
     private async Task<WorkTaskDto> ChangeAsync<TInput>(Guid actor, Guid taskId, UserRole requiredRole,
-        string operation, Guid? requestId, TInput input, Func<WorkTask, Account, DateTimeOffset, Task> change,
+        string operation, Guid? requestId, TInput input, Func<WorkTask, Account, DateTimeOffset, Task<WorkflowAudit?>> change,
         CancellationToken cancellationToken)
     {
         var user = await access.RequireAsync(actor, cancellationToken, requiredRole);
@@ -288,7 +273,26 @@ public sealed class WorkflowService(
         }
 
         var now = Now();
-        await change(task, user, now);
+        var previousStatus = task.Status;
+        var previousTimer = task.TimerState;
+        if (await change(task, user, now) is { } audit)
+        {
+            db.Audit.Add(new AuditEntry
+            {
+                ActorId = user.Id, OccurredAt = now, Area = "workflow", Action = audit.Action,
+                Target = taskId.ToString("D"),
+                Details = JsonSerializer.Serialize(new
+                {
+                    taskId, requestId, intervalId = audit.IntervalId, reportId = audit.ReportId,
+                    revision = audit.Revision, reason = audit.Reason,
+                    transition = new
+                    {
+                        fromStatus = previousStatus.ToString(), toStatus = task.Status.ToString(),
+                        fromTimer = previousTimer.ToString(), toTimer = task.TimerState.ToString()
+                    }
+                })
+            });
+        }
         task.Version++;
         var result = Snapshot(task, now);
         if (receipt is not null)
@@ -300,6 +304,9 @@ public sealed class WorkflowService(
         await transaction.CommitAsync(cancellationToken);
         return result;
     }
+
+    private sealed record WorkflowAudit(string Action, Guid? IntervalId = null, Guid? ReportId = null,
+        int? Revision = null, string? Reason = null);
 
     private IQueryable<WorkTask> Details() => db.Set<WorkTask>().Include(task => task.Employee)
         .Include(task => task.Intervals).Include(task => task.Reports).AsSplitQuery();

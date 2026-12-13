@@ -36,21 +36,21 @@ internal static class WorkflowRules
             throw Conflict("stale_version", "Запись уже изменилась. Обновите данные и повторите действие.");
     }
 
-    public static void CheckCanTrack(WorkTask task, TimerAction action)
+    public static void CheckTimerAction(TimerState timer, TimerAction action)
     {
         if (!Enum.IsDefined(action))
             throw Invalid("action", "Неизвестная команда таймера.");
 
         var valid = action switch
         {
-            TimerAction.Start => task.TimerState == TimerState.Idle,
-            TimerAction.Resume => task.TimerState == TimerState.Paused,
-            TimerAction.Pause => task.TimerState == TimerState.Running,
-            TimerAction.Finish => task.TimerState is TimerState.Running or TimerState.Paused,
+            TimerAction.Start => timer == TimerState.Idle,
+            TimerAction.Resume => timer == TimerState.Paused,
+            TimerAction.Pause => timer == TimerState.Running,
+            TimerAction.Finish => timer is TimerState.Running or TimerState.Paused,
             _ => false
         };
 
-        if (!valid || task.Status is WorkStatus.InReview or WorkStatus.Accepted)
+        if (!valid)
             throw Conflict("timer_state", "Команда недоступна в текущем состоянии задачи.");
     }
 

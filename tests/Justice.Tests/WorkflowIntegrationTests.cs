@@ -123,6 +123,24 @@ public sealed class WorkflowIntegrationTests
         Assert.AreEqual(7200L, finished.Timer.AccumulatedSeconds);
         Assert.AreEqual(2, finished.Intervals.Count);
         Assert.IsNull(finished.Timer.ActiveSince);
+
+        await using var db = new JusticeDb(options);
+        var audit = await db.Audit.Where(entry => entry.Action.StartsWith("timer_")).OrderBy(entry => entry.OccurredAt)
+            .ToArrayAsync();
+        CollectionAssert.AreEqual(new[] { "timer_started", "timer_paused", "timer_resumed", "timer_finished" },
+            audit.Select(entry => entry.Action).ToArray());
+        Assert.IsTrue(audit.All(entry => entry.ActorId == Employee && entry.Target == first.Id.ToString("D")
+            && entry.OccurredAt.Offset == TimeSpan.Zero));
+        using var startAudit = JsonDocument.Parse(audit[0].Details);
+        var details = startAudit.RootElement;
+        Assert.AreEqual(start.RequestId, details.GetProperty("requestId").GetGuid());
+        Assert.AreEqual(first.Id, details.GetProperty("taskId").GetGuid());
+        Assert.AreEqual(finished.Intervals[0].Id, details.GetProperty("intervalId").GetGuid());
+        Assert.AreEqual("Assigned", details.GetProperty("transition").GetProperty("fromStatus").GetString());
+        Assert.AreEqual("InProgress", details.GetProperty("transition").GetProperty("toStatus").GetString());
+        using var finishAudit = JsonDocument.Parse(audit[3].Details);
+        Assert.AreEqual(finished.Intervals[1].Id, finishAudit.RootElement.GetProperty("intervalId").GetGuid());
+        Assert.AreEqual("Finished", finishAudit.RootElement.GetProperty("transition").GetProperty("toTimer").GetString());
     }
 
     [TestMethod]
@@ -148,6 +166,7 @@ public sealed class WorkflowIntegrationTests
         CollectionAssert.AreEquivalent(new[] { 200, 409 }, results);
         await using var db = new JusticeDb(options);
         Assert.AreEqual(1, await db.Set<WorkInterval>().CountAsync(interval => interval.End == null));
+        Assert.AreEqual(1, await db.Audit.CountAsync(entry => entry.Action == "timer_started"));
     }
 
     [TestMethod]
@@ -183,6 +202,7 @@ public sealed class WorkflowIntegrationTests
         var accept = new ReviewReportRequest(second.Reports[1].Id, ReviewDecision.Accept, null,
             second.Version, Guid.NewGuid());
         var accepted = await Call(service => service.ReviewAsync(Manager, task.Id, accept));
+        await Call(service => service.ReviewAsync(Manager, task.Id, accept));
         Assert.AreEqual(WorkStatus.Accepted, accepted.Status);
         Assert.AreEqual<decimal?>(2m, accepted.ActualHours);
         Assert.AreEqual<decimal?>(3m, accepted.WeightedHours);
@@ -192,6 +212,23 @@ public sealed class WorkflowIntegrationTests
         await Denied(409, () => Call(service => service.CorrectAsync(Manager, task.Id,
             new CorrectIntervalRequest(interval.Id, interval.Start, interval.Start.AddHours(1),
                 "Повторная правка недоступна", interval.Version))));
+
+        await using var db = new JusticeDb(options);
+        var audit = await db.Audit.Where(entry => entry.Action.StartsWith("report_")).ToArrayAsync();
+        CollectionAssert.AreEquivalent(new[] { "report_submitted", "report_submitted", "report_returned", "report_accepted" },
+            audit.Select(entry => entry.Action).ToArray());
+        Assert.IsTrue(audit.All(entry => entry.Target == task.Id.ToString("D") && entry.OccurredAt.Offset == TimeSpan.Zero));
+        var returns = audit.Single(entry => entry.Action == "report_returned");
+        Assert.AreEqual(Manager, returns.ActorId);
+        using var returnedDetails = JsonDocument.Parse(returns.Details);
+        Assert.AreEqual(first.Reports[0].Id, returnedDetails.RootElement.GetProperty("reportId").GetGuid());
+        Assert.AreEqual(1, returnedDetails.RootElement.GetProperty("revision").GetInt32());
+        Assert.AreEqual("Дополните результат", returnedDetails.RootElement.GetProperty("reason").GetString());
+        var acceptance = audit.Single(entry => entry.Action == "report_accepted");
+        Assert.AreEqual(Manager, acceptance.ActorId);
+        using var acceptedDetails = JsonDocument.Parse(acceptance.Details);
+        Assert.AreEqual(second.Reports[1].Id, acceptedDetails.RootElement.GetProperty("reportId").GetGuid());
+        Assert.AreEqual("Accepted", acceptedDetails.RootElement.GetProperty("transition").GetProperty("toStatus").GetString());
     }
 
     [TestMethod]
@@ -216,11 +253,14 @@ public sealed class WorkflowIntegrationTests
         Assert.IsNull(rolledBack.Reports[0].Decision);
         Assert.IsNull(rolledBack.AcceptedAt);
         Assert.AreEqual(submitted.Version, rolledBack.Version);
+        Assert.IsFalse(await db.Audit.AnyAsync(entry => entry.Action == "report_accepted"));
+        Assert.IsFalse(await db.RequestReceipts.AnyAsync(entry => entry.RequestId == review.RequestId));
 
         await db.Database.ExecuteSqlRawAsync("""ALTER TABLE "WorkTasks" DROP CONSTRAINT "TestAcceptanceFailure" """);
         var retried = await Call(service => service.ReviewAsync(Manager, task.Id, review));
         Assert.AreEqual(WorkStatus.Accepted, retried.Status);
         Assert.AreEqual(3m, retried.WeightedHours);
+        Assert.AreEqual(1, await db.Audit.CountAsync(entry => entry.Action == "report_accepted"));
     }
 
     [TestMethod]
