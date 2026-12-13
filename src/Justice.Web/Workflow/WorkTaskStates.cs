@@ -43,7 +43,9 @@ internal abstract class WorkTaskState : IWorkTaskState
     public virtual WorkReport Review(WorkTask task, Account manager, ReviewReportRequest input, string? comment,
         DateTimeOffset now) => throw ReviewUnavailable();
 
-    public virtual void CheckCanCorrect() { }
+    public virtual void CheckCanCorrect()
+    {
+    }
 
     protected static JusticeException ReportUnavailable() =>
         WorkflowRules.Conflict("report_state", "Завершите открытый интервал перед отправкой отчёта.");
@@ -86,9 +88,13 @@ internal abstract class WorkTaskState : IWorkTaskState
             report.ReviewedBy = manager.Id;
             report.ReviewerName = manager.DisplayName;
             report.ReviewedAt = now;
+            report.ReviewedIntervalsJson = System.Text.Json.JsonSerializer.Serialize(task.Intervals.OrderBy(x => x.Start).Select(x => new IntervalDto(x.Id, x.Start, x.End, x.Version)).ToArray());
             if (input.Decision == ReviewDecision.Accept)
             {
-                var hours = WorkflowRules.ClosedTicks(task) / (decimal)TimeSpan.TicksPerHour;
+                var milliseconds = WorkflowRules.ClosedTicks(task) / TimeSpan.TicksPerMillisecond;
+                var hours = milliseconds / 3600000m;
+                task.ActualMilliseconds = milliseconds;
+                task.WeightedMilliseconds = milliseconds * task.Coefficient;
                 task.Status = WorkStatus.Accepted;
                 task.AcceptedReportId = report.Id;
                 task.AcceptedAt = now;

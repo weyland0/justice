@@ -17,12 +17,12 @@
                     <a asp-page="/Manager/Tasks">Задачи</a>
                     <a asp-page="/Manager/Statistics">Статистика и оплата</a>
                 }
-                else if (User.IsInRole(nameof(UserRole.Administrator)))
+                @if (User.IsInRole(nameof(UserRole.Administrator)))
                 {
                     <a asp-page="/Admin/Accounts">Учётные записи</a>
                     <a asp-page="/Admin/Audit">Журнал доступа</a>
                 }
-                else if (User.IsInRole(nameof(UserRole.Director)))
+                @if (User.IsInRole(nameof(UserRole.Director)))
                 {
                     <a asp-page="/Director/Summary">Сводка и оплата</a>
                     <a asp-page="/Director/Scales">Шкалы сложности</a>
@@ -30,6 +30,7 @@
             </nav>
             <div class="session">
                 <span>@User.Identity.Name</span>
+                <a asp-page="/Password">Сменить пароль</a>
                 <form method="post" asp-page="/Logout">
                     <button class="button secondary" type="submit">Выйти</button>
                 </form>

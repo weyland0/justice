@@ -15,20 +15,22 @@ internal static class DatabaseBootstrap
         if (await db.Accounts.AnyAsync())
             return;
 
-        if (development && configuration["Demo:Password"] is { Length: >= 8 } demoPassword)
+        if (development && configuration["Demo:Password"] is { Length: >= 12 and <= 128 } demoPassword)
         {
             await CreateDemoAsync(db, hasher, demoPassword);
             return;
         }
 
         var password = configuration["Bootstrap:AdminPassword"];
-        if (password is not { Length: >= 8 and <= 200 })
-            throw new InvalidOperationException("Для первой установки задайте Bootstrap__AdminPassword (8–200 символов).");
+        if (password is not { Length: >= 12 and <= 128 })
+            throw new InvalidOperationException("Для первой установки задайте Bootstrap__AdminPassword (12–128 символов).");
         var departments = configuration.GetSection("Bootstrap:Departments").Get<string[]>()
             ?? ["Основное подразделение"];
         db.Departments.AddRange(departments.Select(name => name.Trim()).Where(name => name.Length > 0)
             .Distinct(StringComparer.OrdinalIgnoreCase).Select(name => new Department { Id = Guid.NewGuid(), Name = name }));
-        db.Accounts.Add(CreateAccount(hasher, "admin", "Администратор Justice", UserRole.Administrator, password));
+        var firstAdmin = CreateAccount(hasher, "admin", "Администратор Justice", UserRole.Administrator, password);
+        firstAdmin.RequirePasswordChange = true;
+        db.Accounts.Add(firstAdmin);
         await db.SaveChangesAsync();
     }
 
@@ -37,24 +39,36 @@ internal static class DatabaseBootstrap
         var development = new Department { Id = Guid.NewGuid(), Name = "Разработка" };
         var operations = new Department { Id = Guid.NewGuid(), Name = "Поддержка" };
         db.Departments.AddRange(development, operations);
-        var admin = CreateAccount(hasher, "a1", "А1 · Администратор", UserRole.Administrator, password);
-        var manager1 = CreateAccount(hasher, "m1", "М1 · Менеджер", UserRole.Manager, password, development.Id);
-        var manager2 = CreateAccount(hasher, "m2", "М2 · Менеджер", UserRole.Manager, password, operations.Id);
-        var director = CreateAccount(hasher, "r1", "Р1 · Руководитель", UserRole.Director, password, development.Id);
+        var admin = CreateAccount(hasher, "admin1", "А1 · Администратор", UserRole.Administrator, password);
+        var manager1 = CreateAccount(hasher, "manager1", "М1 · Менеджер", UserRole.Manager, password, development.Id);
+        var manager2 = CreateAccount(hasher, "manager2", "М2 · Менеджер", UserRole.Manager, password, operations.Id);
+        var director = CreateAccount(hasher, "head1", "Р1 · Руководитель", UserRole.Director, password, development.Id);
         db.Accounts.AddRange(admin, manager1, manager2, director,
-            CreateAccount(hasher, "e1", "Е1 · Исполнитель", UserRole.Employee, password, development.Id, manager1.Id),
-            CreateAccount(hasher, "e2", "Е2 · Исполнитель", UserRole.Employee, password, development.Id, manager1.Id),
-            CreateAccount(hasher, "e3", "Е3 · Исполнитель", UserRole.Employee, password, operations.Id, manager2.Id));
+            CreateAccount(hasher, "executor1", "Е1 · Исполнитель", UserRole.Employee, password, development.Id, manager1.Id),
+            CreateAccount(hasher, "executor2", "Е2 · Исполнитель", UserRole.Employee, password, development.Id, manager1.Id),
+            CreateAccount(hasher, "executor3", "Е3 · Исполнитель", UserRole.Employee, password, operations.Id, manager2.Id));
 
         var scaleId = Guid.NewGuid();
+        db.DepartmentAccess.Add(new DepartmentAccess { DirectorId = director.Id, DepartmentId = development.Id });
+        // Demo data is opt-in and synthetic. A clean installation creates the scale through the head's UI.
         db.Add(new ScaleVersion
         {
-            Id = scaleId, Name = "S1", AuthorId = director.Id,
-            EffectiveAt = new DateTimeOffset(2020, 1, 1, 0, 0, 0, TimeSpan.Zero),
-            Options = [
-                new ScaleOption { Id = Guid.NewGuid(), ScaleId = scaleId, Novelty = "Типовая", Qualification = "Базовая", Coefficient = 1m },
-                new ScaleOption { Id = Guid.NewGuid(), ScaleId = scaleId, Novelty = "Новая", Qualification = "Повышенная", Coefficient = 1.5m }
-            ]
+            Id = scaleId,
+            Name = "ДЕМО-1",
+            AuthorId = director.Id,
+            ApprovedBy = director.Id,
+            ApprovedAt = DateTimeOffset.UtcNow,
+            EffectiveAt = DateTimeOffset.UtcNow,
+            AttributeDefinitionsJson = System.Text.Json.JsonSerializer.Serialize(Justice.Web.Services.ManagementService.DemoDefinitions),
+            Options = Justice.Web.Services.ManagementService.DemoRules.Select(rule => new ScaleOption
+            {
+                Id = Guid.NewGuid(),
+                ScaleId = scaleId,
+                Novelty = rule.Attributes["NOVELTY"],
+                Qualification = rule.Attributes["QUALIFICATION"],
+                Coefficient = rule.Coefficient,
+                AttributesJson = System.Text.Json.JsonSerializer.Serialize(rule.Attributes)
+            }).ToList()
         });
         await db.SaveChangesAsync();
     }
@@ -64,8 +78,13 @@ internal static class DatabaseBootstrap
     {
         var account = new Account
         {
-            Id = Guid.NewGuid(), Login = login, DisplayName = name, Role = role, Status = AccountStatus.Active,
-            DepartmentId = departmentId, ManagerId = managerId
+            Id = Guid.NewGuid(),
+            Login = login,
+            DisplayName = name,
+            Role = role,
+            Status = AccountStatus.Active,
+            DepartmentId = departmentId,
+            ManagerId = managerId
         };
         account.PasswordHash = hasher.HashPassword(account, password);
         return account;

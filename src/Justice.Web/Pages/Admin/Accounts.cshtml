@@ -1,63 +1,27 @@
 @page
 @model Justice.Web.Pages.Admin.AccountsModel
-@{
-    ViewData["Title"] = "Учётные записи";
-    var managers = Model.Accounts.Where(account => account.Role == UserRole.Manager && account.Status == AccountStatus.Active);
-}
-<h1>Учётные записи</h1>
-<div asp-validation-summary="All" class="validation"></div>
-<section class="panel">
-    @if (Model.Accounts.Count == 0)
-    {
-        <p class="muted">Учётных записей пока нет.</p>
-    }
-    @foreach (var account in Model.Accounts.OrderBy(account => account.Status != AccountStatus.Pending)
-        .ThenBy(account => account.DisplayName))
-    {
-        <details open="@(account.Id == Model.Input.UserId)">
-            <summary>@account.DisplayName · @account.Login · @Display.Role(account.Role) · @Display.Account(account.Status)</summary>
-            <form method="post" asp-page-handler="Update" class="fields">
-                <input type="hidden" name="Input.UserId" value="@account.Id" />
-                <label>
-                    Статус
-                    <select name="Input.Status">
-                        @foreach (var status in Enum.GetValues<AccountStatus>())
-                        {
-                            <option value="@status" selected="@(account.Status == status)">@Display.Account(status)</option>
-                        }
-                    </select>
-                </label>
-                <label>
-                    Роль
-                    <select name="Input.Role">
-                        @foreach (var role in Enum.GetValues<UserRole>())
-                        {
-                            <option value="@role" selected="@(account.Role == role)">@Display.Role(role)</option>
-                        }
-                    </select>
-                </label>
-                <label>
-                    Подразделение
-                    <select name="Input.DepartmentId">
-                        <option value="">Не выбрано</option>
-                        @foreach (var department in Model.Departments)
-                        {
-                            <option value="@department.Id" selected="@(account.DepartmentId == department.Id)">@department.Name</option>
-                        }
-                    </select>
-                </label>
-                <label>
-                    Менеджер исполнителя
-                    <select name="Input.ManagerId">
-                        <option value="">Не закреплён</option>
-                        @foreach (var manager in managers)
-                        {
-                            <option value="@manager.Id" selected="@(account.ManagerId == manager.Id)">@manager.DisplayName</option>
-                        }
-                    </select>
-                </label>
-                <button class="button" type="submit">Сохранить</button>
-            </form>
-        </details>
-    }
+@{ViewData["Title"]="Пользователи и доступ";var managers=Model.Accounts.Where(x=>x.Roles.Contains(UserRole.Manager)&&x.Status==AccountStatus.Active);}
+<h1>Пользователи и доступ</h1><div asp-validation-summary="All" class="validation"></div>
+<details class="panel"><summary>Создать управляющую учётную запись</summary>
+<form method="post" asp-page-handler="Create" class="stack">
+<input type="hidden" name="Create.RequestId" value="@Guid.NewGuid()" />
+<label>Имя<input name="Create.Name" maxlength="200" required /></label>
+<label>Логин<input name="Create.Login" minlength="3" maxlength="64" pattern="[A-Za-z0-9._-]+" required /></label>
+<label>Временный пароль<input name="Create.InitialPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" required /></label>
+<fieldset><legend>Роли</legend>@foreach(var role in Enum.GetValues<UserRole>()){<label><input type="checkbox" name="Create.Roles" value="@role" />@Display.Role(role)</label>}</fieldset>
+<label>Подразделение<select name="Create.DepartmentId"><option value="">Не задано</option>@foreach(var d in Model.Departments){<option value="@d.Id">@d.Name</option>}</select></label>
+<label>Менеджер<select name="Create.ManagerId"><option value="">Не закреплён</option>@foreach(var m in managers){<option value="@m.Id">@m.DisplayName</option>}</select></label>
+<fieldset><legend>Разрешённые подразделения руководителя</legend>@foreach(var d in Model.Departments){<label><input type="checkbox" name="Create.AllowedDepartmentIds" value="@d.Id" />@d.Name</label>}</fieldset>
+<button class="button" type="submit">Создать</button></form></details>
+<section class="panel">@foreach(var account in Model.Accounts.OrderBy(x=>x.Status!=AccountStatus.Pending).ThenBy(x=>x.DisplayName)){
+<details><summary>@account.DisplayName · @account.Login · @string.Join(", ",account.Roles.Select(Display.Role)) · @Display.Account(account.Status)</summary>
+<form method="post" asp-page-handler="Update" class="stack">
+<input type="hidden" name="Input.UserId" value="@account.Id" /><input type="hidden" name="Input.Version" value="@account.Version" /><input type="hidden" name="Input.RequestId" value="@Guid.NewGuid()" />
+<label>Статус<select name="Input.Status">@foreach(var s in Enum.GetValues<AccountStatus>()){<option value="@s" selected="@(s==account.Status)">@Display.Account(s)</option>}</select></label>
+<fieldset><legend>Роли</legend>@foreach(var role in Enum.GetValues<UserRole>()){<label><input type="checkbox" name="Input.Roles" value="@role" checked="@account.Roles.Contains(role)" />@Display.Role(role)</label>}</fieldset>
+<label>Подразделение<select name="Input.DepartmentId"><option value="">Не задано</option>@foreach(var d in Model.Departments){<option value="@d.Id" selected="@(account.DepartmentId==d.Id)">@d.Name</option>}</select></label>
+<label>Менеджер<select name="Input.ManagerId"><option value="">Не закреплён</option>@foreach(var m in managers){<option value="@m.Id" selected="@(account.ManagerId==m.Id)">@m.DisplayName</option>}</select></label>
+<fieldset><legend>Разрешённые подразделения руководителя</legend>@foreach(var d in Model.Departments){<label><input type="checkbox" name="Input.AllowedDepartmentIds" value="@d.Id" checked="@account.AllowedDepartmentIds.Contains(d.Id)" />@d.Name</label>}</fieldset>
+<label>Причина изменения<textarea name="Input.Reason" maxlength="2000" required></textarea></label>
+<button class="button" type="submit">Сохранить</button></form></details>}
 </section>

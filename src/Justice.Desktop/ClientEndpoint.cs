@@ -1,3 +1,4 @@
+using System.IO;
 namespace Justice.Desktop;
 
 internal static class ClientEndpoint
@@ -8,7 +9,7 @@ internal static class ClientEndpoint
     {
         var address = arguments switch
         {
-            [] => Environment.GetEnvironmentVariable("JUSTICE_SERVER_URL") ?? DefaultAddress,
+            [] => Environment.GetEnvironmentVariable("JUSTICE_SERVER_URL") ?? SavedAddress() ?? DefaultAddress,
             ["--server", var server] => server,
             _ => throw new ArgumentException("Укажите URL сервера командой Justice.Desktop.exe --server https://адрес.")
         };
@@ -20,5 +21,18 @@ internal static class ClientEndpoint
         }
 
         return uri;
+    }
+
+    private static string? SavedAddress()
+    {
+        var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Justice", "settings.json");
+        if (!File.Exists(path))
+            return null;
+        try
+        {
+            using var json = System.Text.Json.JsonDocument.Parse(File.ReadAllText(path).TrimStart('\uFEFF'));
+            return json.RootElement.GetProperty("serverUrl").GetString();
+        }
+        catch (Exception e) when (e is System.Text.Json.JsonException or IOException or KeyNotFoundException) { throw new ArgumentException("Проверьте сохранённый адрес сервера Justice или задайте --server."); }
     }
 }

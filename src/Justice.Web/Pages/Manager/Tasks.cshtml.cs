@@ -6,18 +6,27 @@ using Microsoft.AspNetCore.Mvc;
 namespace Justice.Web.Pages.Manager;
 
 [Authorize(Roles = nameof(UserRole.Manager))]
-public sealed class TasksModel(IWorkflow workflow, IAccounts accounts, IManagement management) : JusticePage
+public sealed class TasksModel(IWorkflow workflow, IAccounts accounts, IManagement management, Justice.Web.Api.Mutations mutations) : JusticePage
 {
     [BindProperty(SupportsGet = true)]
-    public WorkStatus? Status { get; set; }
+    public WorkStatus? Status
+    {
+        get; set;
+    }
 
     [BindProperty]
     public Assignment Input { get; set; } = new();
 
     public IReadOnlyList<WorkTaskDto> Tasks { get; private set; } = [];
     public IReadOnlyList<UserDto> Employees { get; private set; } = [];
-    public ScaleDto? Scale { get; private set; }
-    public string? PageError { get; private set; }
+    public ScaleDto? Scale
+    {
+        get; private set;
+    }
+    public string? PageError
+    {
+        get; private set;
+    }
 
     public async Task OnGetAsync(CancellationToken cancellationToken) => await LoadAsync(cancellationToken);
 
@@ -32,11 +41,14 @@ public sealed class TasksModel(IWorkflow workflow, IAccounts accounts, IManageme
         {
             try
             {
-                var task = await workflow.AssignAsync(Actor, new AssignTaskRequest(
+                var result = await mutations.RunAsync(Actor, Input.RequestId, "web.tasks.create", Input, UserRole.Manager, "employee", Input.EmployeeId, () => workflow.AssignAsync(Actor, new AssignTaskRequest(
                     Input.EmployeeId, Input.Title, Input.Description, Input.ExpectedResult, Input.ScaleOptionId),
-                    cancellationToken);
+                    cancellationToken), 201, cancellationToken);
                 Notice("Задача назначена.");
-                return RedirectToPage("./TaskDetails", new { id = task.Id });
+                return RedirectToPage("./TaskDetails", new
+                {
+                    id = result.Body.GetProperty("id").GetGuid()
+                });
             }
             catch (JusticeException exception)
             {
@@ -64,8 +76,18 @@ public sealed class TasksModel(IWorkflow workflow, IAccounts accounts, IManageme
 
     public sealed class Assignment
     {
-        public Guid EmployeeId { get; set; }
-        public Guid ScaleOptionId { get; set; }
+        public Guid RequestId
+        {
+            get; set;
+        }
+        public Guid EmployeeId
+        {
+            get; set;
+        }
+        public Guid ScaleOptionId
+        {
+            get; set;
+        }
 
         [Required(ErrorMessage = "Введите название.")]
         [StringLength(200, ErrorMessage = "Максимальная длина названия — 200 символов.")]

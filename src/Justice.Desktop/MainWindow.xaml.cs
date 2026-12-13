@@ -31,7 +31,9 @@ public partial class MainWindow : Window
     {
         var password = RegistrationPassword.Password;
         RegistrationPassword.Clear();
-        await model.RegisterAsync(password);
+        var confirmation = RegistrationConfirmation.Password;
+        RegistrationConfirmation.Clear();
+        await model.RegisterAsync(password, confirmation);
     }
 
     private async void TaskList_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -43,6 +45,16 @@ public partial class MainWindow : Window
         }
     }
 
+    private async void ChangePassword_Click(object sender, RoutedEventArgs e)
+    {
+        var old = OldPassword.Password;
+        var next = ChangedPassword.Password;
+        var confirm = ChangedConfirmation.Password;
+        OldPassword.Clear();
+        ChangedPassword.Clear();
+        ChangedConfirmation.Clear();
+        await model.ChangePasswordAsync(old, next, confirm);
+    }
     protected override void OnClosed(EventArgs e)
     {
         timer.Stop();

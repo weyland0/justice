@@ -13,6 +13,8 @@ internal sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
         entity.Property(account => account.Login).HasMaxLength(100);
         entity.Property(account => account.DisplayName).HasMaxLength(200);
         entity.Property(account => account.SessionVersion).IsConcurrencyToken();
+        entity.Property(account => account.Version).IsConcurrencyToken();
+        entity.Ignore(account => account.Roles);
         entity.HasOne<Account>().WithMany().HasForeignKey(account => account.ManagerId)
             .OnDelete(DeleteBehavior.Restrict);
         entity.HasOne<Department>().WithMany().HasForeignKey(account => account.DepartmentId)

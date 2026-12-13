@@ -5,25 +5,40 @@ using Microsoft.AspNetCore.Mvc;
 namespace Justice.Web.Pages.Manager;
 
 [Authorize(Roles = nameof(UserRole.Manager))]
-public sealed class StatisticsModel(IAccounts accounts, IManagement management, IConfiguration configuration) : JusticePage
+public sealed class StatisticsModel(IAccounts accounts, IManagement management, IConfiguration configuration, Justice.Web.Api.Mutations mutations) : JusticePage
 {
     [BindProperty(SupportsGet = true)]
-    public DateOnly? From { get; set; }
+    public DateOnly? From
+    {
+        get; set;
+    }
 
     [BindProperty(SupportsGet = true)]
-    public DateOnly? To { get; set; }
+    public DateOnly? To
+    {
+        get; set;
+    }
 
     [BindProperty(SupportsGet = true)]
-    public Guid? EmployeeId { get; set; }
+    public Guid? EmployeeId
+    {
+        get; set;
+    }
 
     [BindProperty]
     public PaymentForm Input { get; set; } = new();
 
     public CompanyClock Clock { get; } = new(configuration);
     public IReadOnlyList<UserDto> Employees { get; private set; } = [];
-    public StatisticsDto? Summary { get; private set; }
+    public StatisticsDto? Summary
+    {
+        get; private set;
+    }
     public IReadOnlyList<PaymentDto> Payments { get; private set; } = [];
-    public PaymentDto? CurrentPayment { get; private set; }
+    public PaymentDto? CurrentPayment
+    {
+        get; private set;
+    }
 
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
@@ -50,11 +65,25 @@ public sealed class StatisticsModel(IAccounts accounts, IManagement management, 
         {
             try
             {
-                await management.SavePaymentAsync(Actor, new SavePaymentRequest(
+                await mutations.RunAsync(Actor, Input.RequestId, "web.payments.save", new
+                {
+                    EmployeeId,
+                    From,
+                    To,
+                    Input
+                }, UserRole.Manager, "employee", EmployeeId, () => management.SavePaymentAsync(Actor, new SavePaymentRequest(
                     EmployeeId!.Value, From!.Value, To!.Value, Input.Salary!.Value, Input.Bonus,
-                    Input.Reason, Input.Version, Input.RequestId), cancellationToken);
+                    Input.Reason, Input.Version, Input.RequestId)
+                {
+                    StatisticsRevision = Input.StatisticsRevision
+                }, cancellationToken), ct: cancellationToken);
                 Notice("Решение по оплате сохранено.");
-                return RedirectToPage(new { From, To, EmployeeId });
+                return RedirectToPage(new
+                {
+                    From,
+                    To,
+                    EmployeeId
+                });
             }
             catch (JusticeException exception)
             {
@@ -89,10 +118,23 @@ public sealed class StatisticsModel(IAccounts accounts, IManagement management, 
 
     public sealed class PaymentForm
     {
-        public decimal? Salary { get; set; }
-        public decimal? Bonus { get; set; }
+        public decimal? Salary
+        {
+            get; set;
+        }
+        public decimal? Bonus
+        {
+            get; set;
+        }
         public string Reason { get; set; } = "";
-        public long? Version { get; set; }
-        public Guid RequestId { get; set; }
+        public string StatisticsRevision { get; set; } = "";
+        public long? Version
+        {
+            get; set;
+        }
+        public Guid RequestId
+        {
+            get; set;
+        }
     }
 }

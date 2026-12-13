@@ -45,6 +45,7 @@ public sealed class ManagementIntegrationTests
             new Account { Id = manager, Login = "m1", DisplayName = "Менеджер", Role = UserRole.Manager, Status = AccountStatus.Active },
             new Account { Id = director, Login = "r1", DisplayName = "Руководитель", Role = UserRole.Director, Status = AccountStatus.Active, DepartmentId = department },
             new Account { Id = employee, Login = "e1", DisplayName = "Исполнитель", Role = UserRole.Employee, Status = AccountStatus.Active, ManagerId = manager, DepartmentId = department });
+        db.DepartmentAccess.Add(new DepartmentAccess { DirectorId = director, DepartmentId = department });
         await db.SaveChangesAsync();
     }
 
@@ -61,8 +62,8 @@ public sealed class ManagementIntegrationTests
         const string testPassword = "Justice-test-only-7960";
         await using var db = new JusticeDb(options);
         var accounts = Accounts(db);
-        var sessions = new ApiSessions(db, clock);
-        var request = new RegistrationRequest("New.Employee", "Новый исполнитель", testPassword);
+        var sessions = new ApiSessions(db, clock, company);
+        var request = new RegistrationRequest("New.Employee", "Новый исполнитель", testPassword) { PasswordConfirmation = testPassword };
         var login = new LoginRequest("new.employee", testPassword);
         await accounts.RegisterAsync(request);
         await StatusAsync(401, () => accounts.SignInAsync(login));
@@ -74,7 +75,7 @@ public sealed class ManagementIntegrationTests
         var session = await sessions.StartAsync(active, default);
         Assert.IsNotNull(await sessions.FindAsync(session.AccessToken, default));
 
-        await accounts.UpdateAsync(admin, pending.Id, new UpdateAccountRequest(AccountStatus.Blocked, UserRole.Employee, department, manager));
+        await accounts.UpdateAsync(admin, pending.Id, new UpdateAccountRequest(AccountStatus.Blocked, UserRole.Employee, department, manager) { Version = active.Version });
         Assert.IsNull(await sessions.FindAsync(session.AccessToken, default));
         Assert.AreEqual(2, (await accounts.AccessAuditAsync(admin)).Count);
         Assert.IsFalse(await db.Accounts.AnyAsync(user => user.PasswordHash == testPassword));
@@ -102,11 +103,14 @@ public sealed class ManagementIntegrationTests
         Assert.AreEqual(5m, statistics.ActualHours);
         Assert.AreEqual(6m, statistics.WeightedHours);
         Assert.AreEqual(0, (await service.StatisticsAsync(employee, new PeriodQuery(to.AddMonths(2), to.AddMonths(3)))).TaskCount);
-        Assert.AreEqual(6m, (await service.StatisticsAsync(director, period with { DepartmentId = department })).WeightedHours);
+        Assert.AreEqual(6m, (await service.StatisticsAsync(director, period with
+        {
+            DepartmentId = department
+        })).WeightedHours);
         var workflow = new WorkflowService(db, Accounts(db), service, clock);
         Assert.AreEqual(WorkStatus.Accepted, (await workflow.GetAsync(director, statistics.Tasks[0].TaskId)).Status);
 
-        var request = new SavePaymentRequest(employee, from, to, 30000m, 3000m, "Принятые задачи", null, Guid.NewGuid());
+        var request = new SavePaymentRequest(employee, from, to, 30000m, 3000m, "Принятые задачи", null, Guid.NewGuid()) { StatisticsRevision = statistics.Revision };
         var first = await service.SavePaymentAsync(manager, request);
         var replay = await service.SavePaymentAsync(manager, request);
         Assert.AreEqual(first.Id, replay.Id);
@@ -118,7 +122,10 @@ public sealed class ManagementIntegrationTests
         await db.SaveChangesAsync();
         var revised = await service.SavePaymentAsync(manager, request with
         {
-            Version = first.Current.Version, RequestId = Guid.NewGuid(), Bonus = 3500m
+            Version = first.Current.Version,
+            RequestId = Guid.NewGuid(),
+            Bonus = 3500m,
+            StatisticsRevision = (await service.StatisticsAsync(manager, period)).Revision
         });
         Assert.AreEqual(8m, revised.Current.Statistics.WeightedHours);
         Assert.AreEqual(6m, revised.History[1].Statistics.WeightedHours);
@@ -134,15 +141,23 @@ public sealed class ManagementIntegrationTests
         {
             setup.Accounts.Add(new Account
             {
-                Id = otherEmployee, Login = "e2", DisplayName = "Другой исполнитель", Role = UserRole.Employee,
-                Status = AccountStatus.Active, ManagerId = manager, DepartmentId = department
+                Id = otherEmployee,
+                Login = "e2",
+                DisplayName = "Другой исполнитель",
+                Role = UserRole.Employee,
+                Status = AccountStatus.Active,
+                ManagerId = manager,
+                DepartmentId = department
             });
             await setup.SaveChangesAsync();
         }
 
         var today = new DateOnly(2026, 11, 1);
         var input = new SavePaymentRequest(employee, today, today.AddMonths(1), 30000m, null,
-            "Проверка конкурирующих запросов", null, Guid.NewGuid());
+            "Проверка конкурирующих запросов", null, Guid.NewGuid())
+        {
+            StatisticsRevision = (await Management(new JusticeDb(options)).StatisticsAsync(manager, new(today, today.AddMonths(1), employee))).Revision
+        };
 
         async Task<string> Save(SavePaymentRequest request)
         {
@@ -159,8 +174,12 @@ public sealed class ManagementIntegrationTests
             }
         }
 
-        var results = await Task.WhenAll(Save(input), Save(input with { EmployeeId = otherEmployee }));
-        CollectionAssert.AreEquivalent(new[] { "saved", "request_conflict" }, results);
+        var results = await Task.WhenAll(Save(input), Save(input with
+        {
+            EmployeeId = otherEmployee,
+            StatisticsRevision = (await Management(new JusticeDb(options)).StatisticsAsync(manager, new(today, today.AddMonths(1), otherEmployee))).Revision
+        }));
+        CollectionAssert.AreEquivalent(new[] { "saved", "IDEMPOTENCY_CONFLICT" }, results);
         await using var verification = new JusticeDb(options);
         Assert.AreEqual(1, await verification.Set<Payment>().CountAsync());
     }
@@ -171,29 +190,41 @@ public sealed class ManagementIntegrationTests
         await using var db = new JusticeDb(options);
         var service = Management(db);
         var start = clock.GetUtcNow();
-        var initial = await service.CreateScaleAsync(director, new CreateScaleRequest("S1", [new("Новая", "Базовая", 1.5m)]));
+        var initial = await service.CreateScaleAsync(director, new CreateScaleRequest("S1", [new("Типовая", "Базовая", 1m), new("Новая", "Базовая", 1.5m), new("Типовая", "Повышенная", 1.5m), new("Новая", "Повышенная", 1.75m)]));
         await service.PublishScaleAsync(director, initial.Id, new PublishScaleRequest(start));
-        var future = await service.CreateScaleAsync(director, new CreateScaleRequest("S2", [new("Новая", "Базовая", 2m)]));
+        var future = await service.CreateScaleAsync(director, new CreateScaleRequest("S2", [new("Типовая", "Базовая", 1m), new("Новая", "Базовая", 2m), new("Типовая", "Повышенная", 1.5m), new("Новая", "Повышенная", 1.75m)]));
         var effective = start.AddDays(1);
         await service.PublishScaleAsync(director, future.Id, new PublishScaleRequest(effective));
 
         Assert.AreEqual(initial.Id, (await service.ActiveScaleAsync(manager)).Id);
-        Assert.AreEqual(1.5m, (await service.SelectAsync(initial.Options[0].Id, effective.AddSeconds(-1), default)).Coefficient);
-        Assert.AreEqual(2m, (await service.SelectAsync(future.Options[0].Id, effective, default)).Coefficient);
-        await StatusAsync(409, () => service.SelectAsync(initial.Options[0].Id, effective, default));
+        Assert.AreEqual(1.5m, (await service.SelectAsync(initial.Options.Single(x => x.Novelty == "NEW" && x.Qualification == "BASIC").Id, effective.AddSeconds(-1), default)).Coefficient);
+        Assert.AreEqual(2m, (await service.SelectAsync(future.Options.Single(x => x.Novelty == "NEW" && x.Qualification == "BASIC").Id, effective, default)).Coefficient);
+        await StatusAsync(409, () => service.SelectAsync(initial.Options.Single(x => x.Novelty == "NEW" && x.Qualification == "BASIC").Id, effective, default));
         await StatusAsync(400, () => service.CreateScaleAsync(director,
             new CreateScaleRequest("Ошибочная", [new("Новая", "Базовая", 0m)])));
-        var other = await service.CreateScaleAsync(director, new CreateScaleRequest("S3", [new("Новая", "Базовая", 3m)]));
+        var other = await service.CreateScaleAsync(director, new CreateScaleRequest("S3", [new("Типовая", "Базовая", 1m), new("Новая", "Базовая", 3m), new("Типовая", "Повышенная", 1.5m), new("Новая", "Повышенная", 1.75m)]));
         await StatusAsync(409, () => service.PublishScaleAsync(director, other.Id, new PublishScaleRequest(effective)));
     }
 
     private WorkTask AcceptedTask(string title, DateTimeOffset at, decimal hours, decimal factor) => new()
     {
-        Id = Guid.NewGuid(), EmployeeId = employee, ManagerId = manager, Title = title,
-        Description = "Контрольные данные", ExpectedResult = "Контрольный результат",
-        ScaleVersionId = Guid.NewGuid(), ScaleOptionId = Guid.NewGuid(), Coefficient = factor,
-        Status = WorkStatus.Accepted, TimerState = TimerState.Finished, CreatedAt = at.AddDays(-1),
-        AcceptedAt = at, ActualHours = hours, WeightedHours = hours * factor
+        Id = Guid.NewGuid(),
+        EmployeeId = employee,
+        ManagerId = manager,
+        Title = title,
+        Description = "Контрольные данные",
+        ExpectedResult = "Контрольный результат",
+        ScaleVersionId = Guid.NewGuid(),
+        ScaleOptionId = Guid.NewGuid(),
+        Coefficient = factor,
+        Status = WorkStatus.Accepted,
+        TimerState = TimerState.Finished,
+        CreatedAt = at.AddDays(-1),
+        AcceptedAt = at,
+        ActualHours = hours,
+        WeightedHours = hours * factor,
+        ActualMilliseconds = (long)(hours * 3600000),
+        WeightedMilliseconds = hours * 3600000 * factor
     };
 
     private AccountsService Accounts(JusticeDb db) => new(db, new PasswordHasher<Account>(), clock);

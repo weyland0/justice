@@ -1,24 +1,30 @@
-# Контракты Justice
+# HTTP API Justice v1
 
-Razor Pages используют IAccounts, IWorkflow и IManagement из Justice.Contracts. Веб-вход — cookie со схемой `web`, ClaimTypes.NameIdentifier содержит ID пользователя, ClaimTypes.Role — значение UserRole. Страница входа — `/Login`. Бэкенд перепроверяет актуальный статус и область прав по данным PostgreSQL.
+Актуальный префикс — `/api/v1`. Контракты заданы в `src/Justice.Contracts/V1.cs`; маршруты — `src/Justice.Web/Api/V1Api.cs`. Старый `/api` удалён. Внутренние интерфейсы `IAccounts`, `IWorkflow`, `IManagement` служат проекциями для Razor Pages и не заменяют HTTP-контракт.
 
-WPF использует HTTPS, JSON camelCase, перечисления строками с точным именем члена C#, ID в формате UUID. После входа передаёт `Authorization: Bearer <accessToken>`. Серверные даты в UTC, отчётные даты в часовом поясе компании. Начало периода включается, конец исключается.
+JSON UTF-8, camelCase. UUID — строки; даты — `YYYY-MM-DD`; моменты — UTC ISO 8601 с `Z` и миллисекундами; decimal — строки с точкой. Роли: `EXECUTOR`, `MANAGER`, `ADMIN`, `HEAD`. Статусы задач: `ASSIGNED`, `WORKING`, `REVIEW`, `REWORK`, `ACCEPTED`; доступа: `PENDING`, `ACTIVE`, `REJECTED`, `BLOCKED`.
 
-| Метод | Путь | Вход | Результат |
-| --- | --- | --- | --- |
-| POST | /api/auth/register | RegistrationRequest | 204 |
-| POST | /api/auth/login | LoginRequest | SessionDto |
-| POST | /api/auth/logout | — | 204 |
-| GET | /api/auth/me | — | UserDto |
-| GET | /api/tasks | status (необязательно) | WorkTaskDto[] |
-| GET | /api/tasks/{id} | — | WorkTaskDto |
-| POST | /api/tasks/{id}/timer | TimerCommandRequest | WorkTaskDto |
-| POST | /api/tasks/{id}/reports | SubmitReportRequest | WorkTaskDto |
-| GET | /api/statistics | from, to (YYYY-MM-DD) | StatisticsDto |
-| GET | /api/payments | from, to (YYYY-MM-DD) | PaymentDto[] |
+Вход принимает `login`, `password`, `client=DESKTOP` или `WEB`. Ответ Session содержит `user`, `expiresAt`, `requirePasswordChange`, для DESKTOP — `desktopToken`. `/me` возвращает плоский профиль пользователя с теми же данными текущего сеанса. Срок — восемь часов от входа, без скользящего продления. Bearer и cookie проверяются по серверному сеансу. Веб-cookie Secure/HttpOnly/SameSite=Lax; изменяющие запросы требуют анти-CSRF-токен Razor-формы или заголовок `X-CSRF-TOKEN`.
 
-Штатные ошибки имеют JSON-поля `code`, `message`, `field` (необязательное). 400 означает ошибку ввода, 401 — недействующий сеанс, 403 — отсутствие полномочий, 404 — отсутствующую или недоступную запись, 409 — конфликт состояния или версии.
+Все изменения, кроме регистрации, входа, смены пароля и выхода, требуют UUID `Idempotency-Key`. Пользователь, операция и ключ определяют сохранённый результат. Порядок свойств JSON канонизируется. Тот же вход возвращает исходные HTTP-код и тело; другое содержимое — `409 IDEMPOTENCY_CONFLICT`. До повтора заново проверяются права и область. Изменение, аудит и квитанция фиксируются одной транзакцией. Razor-формы используют тот же механизм с сохранённым ключом логического действия.
 
-Таймер содержит подтверждённое состояние, текущее серверное время, начало открытого интервала и сумму закрытых интервалов в секундах. Сетевой повтор команды использует исходный requestId и исходные поля. При конфликте версии клиент перечитывает карточку. DTO определены в Justice.Contracts.
+Списковые GET поддерживают `page>=1`, `pageSize=1..100` (50 по умолчанию), ответ `{items,page,pageSize,total}`. Карточки и статистика возвращают полную вложенную выборку. Фильтр задач относится к созданию; статистика — к приёмке. Создание возвращает 201, чтение/изменение — 200.
 
-Первый общий прогон Т-03 использует синтетических М1, Е1 и Е3 и шкалу S1. Е1 закреплён за М1, а Е3 закреплён за другим менеджером. М1 назначает Е1 задачу с коэффициентом 1,5, Е1 видит статус Assigned и коэффициент через HTTPS API и WPF.
+| Операции | Доступ |
+|---|---|
+| POST `/auth/register`, `/auth/login` | Регистрация/вход |
+| GET `/me`, POST `/auth/password`, `/auth/logout` | Текущий сеанс; повторный выход безопасен |
+| GET/POST `/tasks`, GET `/tasks/{id}` | Свой исполнитель / текущий менеджер; назначение — менеджер |
+| POST `/tasks/{id}/start`, `/stop`, `/reports` | Исполнитель своей задачи; версия и ID интервала при остановке |
+| POST `/reports/{id}/review` | Текущий менеджер; ACCEPT/RETURN |
+| PUT `/intervals/{id}`, POST `/intervals/{id}/close` | Исправление закрытого / исключительное закрытие открытого |
+| GET `/statistics` | startDate, endDate; employeeIds менеджера либо departmentId руководителя |
+| GET/POST `/payments`, GET/PUT `/payments/{id}` | Разрешённая область; запись — менеджер; revision выбирает историю |
+| GET/POST `/users`, PUT `/users/{id}/access` | Администратор |
+| GET `/departments` | Администратор / разрешённые подразделения руководителя |
+| GET/POST `/scales`, PUT `/scales/{id}`, POST `/scales/{id}/approve` | Руководитель; менеджеру доступны утверждённые версии |
+| GET `/audit` | Изменения доступа администратора, рабочие объекты менеджера, шкалы/оплата руководителя |
+
+Ошибка: `{code,message,field?,currentVersion?}`. 400 — неверный ввод; 401 — сеанс; 403 — роль или явно запрещённая выборка; 404 — чужая/отсутствующая точечная запись; 409 — состояние/версия/период/снимок/ключ. Точные коды: `LOGIN_TAKEN`, `VERSION_CONFLICT`, `IDEMPOTENCY_CONFLICT`, `STATS_CHANGED`.
+
+Оплата проверяет показанную `statisticsRevision`. При изменении принятой выборки суммы требуют повторного подтверждения. Исторические редакции и их снимки не переписываются.

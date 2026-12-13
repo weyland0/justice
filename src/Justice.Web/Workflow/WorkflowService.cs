@@ -18,7 +18,7 @@ public sealed class WorkflowService(
         if (status.HasValue && !Enum.IsDefined(status.Value))
             throw WorkflowRules.Invalid("status", "Неизвестный статус задачи.");
 
-        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead,
+        await using var transaction = await db.BeginUnitAsync(IsolationLevel.RepeatableRead,
             cancellationToken);
         var query = Scoped(Details().AsNoTracking(), user);
         if (status.HasValue)
@@ -35,7 +35,7 @@ public sealed class WorkflowService(
     {
         var user = await access.RequireAsync(actor, cancellationToken,
             UserRole.Employee, UserRole.Manager, UserRole.Director);
-        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead,
+        await using var transaction = await db.BeginUnitAsync(IsolationLevel.RepeatableRead,
             cancellationToken);
         var task = await Scoped(Details().AsNoTracking(), user)
             .SingleOrDefaultAsync(task => task.Id == taskId, cancellationToken)
@@ -53,10 +53,10 @@ public sealed class WorkflowService(
         var expectedResult = WorkflowRules.RequiredText(input.ExpectedResult, "expectedResult",
             "Ожидаемый результат", 4000);
 
-        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted,
+        await using var transaction = await db.BeginUnitAsync(IsolationLevel.ReadCommitted,
             cancellationToken);
         var eligible = db.Accounts.AsNoTracking().Where(employee => employee.Id == input.EmployeeId
-            && employee.ManagerId == manager.Id && employee.Role == UserRole.Employee
+            && employee.ManagerId == manager.Id && (employee.RolesMask & 1) != 0
             && employee.Status == AccountStatus.Active);
         if (!await eligible.AnyAsync(cancellationToken))
             throw WorkflowRules.Missing();
@@ -76,6 +76,7 @@ public sealed class WorkflowService(
             ScaleVersionId = scale.ScaleId,
             ScaleOptionId = input.ScaleOptionId,
             Coefficient = scale.Coefficient,
+            AttributesJson = scale.AttributesJson,
             Status = WorkStatus.Assigned,
             TimerState = TimerState.Idle,
             CreatedAt = now
@@ -83,9 +84,12 @@ public sealed class WorkflowService(
         db.Set<WorkTask>().Add(task);
         db.Audit.Add(new AuditEntry
         {
-            ActorId = manager.Id, OccurredAt = now, Area = "workflow", Action = "assigned",
+            ActorId = manager.Id,
+            OccurredAt = now,
+            Area = "workflow",
+            Action = "assigned",
             Target = task.Id.ToString("D"),
-            Details = JsonSerializer.Serialize(new { task.EmployeeId, task.ScaleVersionId, task.ScaleOptionId, task.Coefficient })
+            Details = JsonSerializer.Serialize(new { before = (object?)null, after = new { task.EmployeeId, task.Title, task.Description, task.ExpectedResult, task.AttributesJson, task.ScaleVersionId, task.ScaleOptionId, task.Coefficient } })
         });
         await SaveAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -97,6 +101,7 @@ public sealed class WorkflowService(
         await ChangeAsync(actor, taskId, UserRole.Employee, "timer", input.RequestId, input,
             async (task, _, now) =>
             {
+                WorkflowRules.CheckVersion(task.Version, input.Version);
                 var nextStatus = WorkTaskState.For(task.Status).Track(task.TimerState, input.Action);
                 WorkInterval? affected;
                 if (input.Action is TimerAction.Start or TimerAction.Resume)
@@ -109,7 +114,10 @@ public sealed class WorkflowService(
 
                     affected = new WorkInterval
                     {
-                        Id = Guid.NewGuid(), TaskId = task.Id, EmployeeId = task.EmployeeId, Start = now
+                        Id = Guid.NewGuid(),
+                        TaskId = task.Id,
+                        EmployeeId = task.EmployeeId,
+                        Start = now
                     };
                     task.Intervals.Add(affected);
                     db.Set<WorkInterval>().Add(affected);
@@ -121,7 +129,9 @@ public sealed class WorkflowService(
                     var open = task.Intervals.SingleOrDefault(interval => interval.End == null);
                     if (open is not null)
                     {
-                        if (now < open.Start)
+                        if (input.IntervalId != open.Id)
+                            throw WorkflowRules.Conflict("INTERVAL_CHANGED", "Открытый интервал изменился. Обновите задачу.");
+                        if (now <= open.Start)
                             throw WorkflowRules.Conflict("interval_order", "Текущее время раньше начала интервала.");
                         open.End = now;
                         open.Version++;
@@ -153,9 +163,14 @@ public sealed class WorkflowService(
 
                 var report = new WorkReport
                 {
-                    Id = Guid.NewGuid(), TaskId = task.Id,
+                    Id = Guid.NewGuid(),
+                    TaskId = task.Id,
                     Revision = (task.Reports.MaxBy(report => report.Revision)?.Revision ?? 0) + 1,
-                    SubmittedBy = user.Id, Text = text, Link = link, SubmittedAt = now
+                    SubmittedBy = user.Id,
+                    Text = text,
+                    Link = link,
+                    SubmittedAt = now,
+                    IntervalsSnapshotJson = JsonSerializer.Serialize(task.Intervals.OrderBy(x => x.Start).Select(x => new IntervalDto(x.Id, x.Start, x.End, x.Version)).ToArray())
                 };
                 task.Reports.Add(report);
                 db.Set<WorkReport>().Add(report);
@@ -184,19 +199,23 @@ public sealed class WorkflowService(
 
     public Task<WorkTaskDto> CorrectAsync(Guid actor, Guid taskId, CorrectIntervalRequest input,
         CancellationToken cancellationToken = default) =>
-        ChangeAsync(actor, taskId, UserRole.Manager, "correct_interval", null, input,
+        ChangeAsync(actor, taskId, UserRole.Manager, "correct_interval", input.RequestId, input,
             async (task, manager, now) =>
             {
                 var reason = WorkflowRules.RequiredText(input.Reason, "reason", "Причина исправления", 2000);
                 var start = ToDatabasePrecision(input.Start);
                 var end = ToDatabasePrecision(input.End);
-                if (end <= start)
+                if (end <= start || end > now)
                     throw WorkflowRules.Invalid("end", "Конец интервала должен быть позже начала.");
                 WorkTaskState.For(task.Status).CheckCanCorrect();
 
                 var interval = task.Intervals.SingleOrDefault(interval => interval.Id == input.IntervalId)
                     ?? throw WorkflowRules.Missing();
                 WorkflowRules.CheckVersion(interval.Version, input.Version);
+                if (input.CloseOpen != (interval.End is null))
+                    throw WorkflowRules.Conflict("INTERVAL_STATE", "Выберите исправление закрытого или исключительное закрытие открытого интервала.");
+                if (input.CloseOpen && start != interval.Start)
+                    throw WorkflowRules.Invalid("startUtc", "При закрытии начало интервала неизменно.");
                 var overlaps = await db.Set<WorkInterval>().AnyAsync(other =>
                     other.EmployeeId == task.EmployeeId && other.Id != interval.Id && other.Start < end
                     && (other.End == null || other.End > start), cancellationToken);
@@ -205,12 +224,25 @@ public sealed class WorkflowService(
 
                 db.Audit.Add(new AuditEntry
                 {
-                    ActorId = manager.Id, OccurredAt = now, Area = "workflow", Action = "interval_corrected",
+                    ActorId = manager.Id,
+                    OccurredAt = now,
+                    Area = "workflow",
+                    Action = "interval_corrected",
                     Target = interval.Id.ToString("D"),
                     Details = JsonSerializer.Serialize(new
                     {
-                        taskId = task.Id, reason, previous = new { interval.Start, interval.End },
-                        current = new { Start = start, End = end }
+                        taskId = task.Id,
+                        reason,
+                        previous = new
+                        {
+                            interval.Start,
+                            interval.End
+                        },
+                        current = new
+                        {
+                            Start = start,
+                            End = end
+                        }
                     })
                 });
                 if (interval.End is null)
@@ -229,10 +261,13 @@ public sealed class WorkflowService(
         if (requestId == Guid.Empty)
             throw WorkflowRules.Invalid("requestId", "Укажите идентификатор команды.");
 
-        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted,
+        await using var transaction = await db.BeginUnitAsync(IsolationLevel.ReadCommitted,
             cancellationToken);
 
-        var employeeId = await Scoped(db.Set<WorkTask>().AsNoTracking(), user).Where(task => task.Id == taskId)
+        var mutationScope = requiredRole == UserRole.Employee
+            ? db.Set<WorkTask>().Where(t => t.EmployeeId == actor)
+            : db.Set<WorkTask>().Where(t => t.Employee.ManagerId == actor);
+        var employeeId = await mutationScope.AsNoTracking().Where(task => task.Id == taskId)
             .Select(task => (Guid?)task.EmployeeId).SingleOrDefaultAsync(cancellationToken)
             ?? throw WorkflowRules.Missing();
 
@@ -246,19 +281,23 @@ public sealed class WorkflowService(
         await LockEmployeeAsync(employeeId, cancellationToken);
 
         // Apply the scope again after the lock so concurrent reassignments are observed.
-        var task = await Scoped(Details(), user).SingleOrDefaultAsync(task => task.Id == taskId,
+        var task = await Details().Where(t => requiredRole == UserRole.Employee ? t.EmployeeId == actor : t.Employee.ManagerId == actor).SingleOrDefaultAsync(task => task.Id == taskId,
             cancellationToken) ?? throw WorkflowRules.Missing();
 
         RequestReceipt? receipt = null;
         if (requestId.HasValue)
         {
             var fingerprint = Convert.ToHexString(SHA256.HashData(
-                JsonSerializer.SerializeToUtf8Bytes(new { taskId, input })));
+                JsonSerializer.SerializeToUtf8Bytes(new
+                {
+                    taskId,
+                    input
+                })));
             receipt = await db.RequestReceipts.FindAsync([actor, operation, requestId.Value], cancellationToken);
             if (receipt is not null)
             {
                 if (receipt.Fingerprint != fingerprint)
-                    throw WorkflowRules.Conflict("request_conflict", "Этот идентификатор уже использован для другой команды.");
+                    throw WorkflowRules.Conflict("IDEMPOTENCY_CONFLICT", "Этот идентификатор уже использован для другой команды.");
 
                 var replay = JsonSerializer.Deserialize<WorkTaskDto>(receipt.Response)
                     ?? throw new InvalidOperationException("The saved workflow response is missing.");
@@ -268,27 +307,54 @@ public sealed class WorkflowService(
 
             receipt = new RequestReceipt
             {
-                ActorId = actor, Operation = operation, RequestId = requestId.Value, Fingerprint = fingerprint
+                ActorId = actor,
+                Operation = operation,
+                RequestId = requestId.Value,
+                Fingerprint = fingerprint
             };
         }
 
         var now = Now();
         var previousStatus = task.Status;
         var previousTimer = task.TimerState;
+        var previousIntervals = task.Intervals.Select(i => new IntervalDto(i.Id, i.Start, i.End, i.Version)).ToArray();
         if (await change(task, user, now) is { } audit)
         {
             db.Audit.Add(new AuditEntry
             {
-                ActorId = user.Id, OccurredAt = now, Area = "workflow", Action = audit.Action,
+                ActorId = user.Id,
+                OccurredAt = now,
+                Area = "workflow",
+                Action = audit.Action,
                 Target = taskId.ToString("D"),
                 Details = JsonSerializer.Serialize(new
                 {
-                    taskId, requestId, intervalId = audit.IntervalId, reportId = audit.ReportId,
-                    revision = audit.Revision, reason = audit.Reason,
+                    taskId,
+                    requestId,
+                    intervalId = audit.IntervalId,
+                    reportId = audit.ReportId,
+                    revision = audit.Revision,
+                    reason = audit.Reason,
+                    before = new
+                    {
+                        status = previousStatus,
+                        timer = previousTimer,
+                        version = task.Version,
+                        intervals = previousIntervals
+                    },
+                    after = new
+                    {
+                        status = task.Status,
+                        timer = task.TimerState,
+                        version = task.Version + 1,
+                        intervals = task.Intervals.Select(i => new IntervalDto(i.Id, i.Start, i.End, i.Version)).ToArray()
+                    },
                     transition = new
                     {
-                        fromStatus = previousStatus.ToString(), toStatus = task.Status.ToString(),
-                        fromTimer = previousTimer.ToString(), toTimer = task.TimerState.ToString()
+                        fromStatus = previousStatus.ToString(),
+                        toStatus = task.Status.ToString(),
+                        fromTimer = previousTimer.ToString(),
+                        toTimer = task.TimerState.ToString()
                     }
                 })
             });
@@ -311,15 +377,11 @@ public sealed class WorkflowService(
     private IQueryable<WorkTask> Details() => db.Set<WorkTask>().Include(task => task.Employee)
         .Include(task => task.Intervals).Include(task => task.Reports).AsSplitQuery();
 
-    private IQueryable<WorkTask> Scoped(IQueryable<WorkTask> query, Account user) => user.Role switch
-    {
-        UserRole.Employee => query.Where(task => task.EmployeeId == user.Id),
-        UserRole.Manager => query.Where(task => task.Employee.ManagerId == user.Id),
-        UserRole.Director => query.Where(task => task.Status == WorkStatus.Accepted && task.Employee.DepartmentId != null
-            && (task.Employee.DepartmentId == user.DepartmentId || db.DepartmentAccess.Any(scope =>
-                scope.DirectorId == user.Id && scope.DepartmentId == task.Employee.DepartmentId))),
-        _ => query.Where(_ => false)
-    };
+    private IQueryable<WorkTask> Scoped(IQueryable<WorkTask> query, Account user) => query.Where(task =>
+        (user.RolesMask & 1) != 0 && task.EmployeeId == user.Id ||
+        (user.RolesMask & 2) != 0 && task.Employee.ManagerId == user.Id ||
+        (user.RolesMask & 8) != 0 && task.Status == WorkStatus.Accepted && db.DepartmentAccess.Any(scope =>
+            scope.DirectorId == user.Id && scope.DepartmentId == task.Employee.DepartmentId));
 
     private Task LockEmployeeAsync(Guid id, CancellationToken cancellationToken) =>
         db.Database.ExecuteSqlInterpolatedAsync($"SELECT \"Id\" FROM \"Accounts\" WHERE \"Id\" = {id} FOR UPDATE",
@@ -342,7 +404,7 @@ public sealed class WorkflowService(
     private static DateTimeOffset ToDatabasePrecision(DateTimeOffset value)
     {
         var ticks = value.UtcTicks;
-        return new DateTimeOffset(ticks - ticks % 10, TimeSpan.Zero);
+        return new DateTimeOffset(ticks - ticks % TimeSpan.TicksPerMillisecond, TimeSpan.Zero);
     }
 
     private static WorkTaskDto Snapshot(WorkTask task, DateTimeOffset now, string? employeeName = null)
@@ -354,10 +416,23 @@ public sealed class WorkflowService(
             WorkflowRules.ClosedTicks(task) / TimeSpan.TicksPerSecond);
         var reports = task.Reports.OrderBy(report => report.Revision).Select(report => new ReportDto(report.Id,
             report.Revision, report.Text, report.Link, report.SubmittedAt, report.Decision, report.Comment,
-            report.ReviewerName, report.ReviewedAt)).ToArray();
+            report.ReviewerName, report.ReviewedAt)
+        {
+            TaskId = task.Id,
+            SenderId = report.SubmittedBy,
+            ReviewerId = report.ReviewedBy,
+            IntervalsSnapshot = JsonSerializer.Deserialize<IntervalDto[]>(report.IntervalsSnapshotJson) ?? [],
+            ReviewedIntervals = JsonSerializer.Deserialize<IntervalDto[]>(report.ReviewedIntervalsJson) ?? []
+        }).ToArray();
 
         return new WorkTaskDto(task.Id, task.EmployeeId, employeeName ?? task.Employee.DisplayName,
             task.Title, task.Description, task.ExpectedResult, task.ScaleVersionId, task.Coefficient, task.Status,
-            task.Version, timer, task.AcceptedAt, task.ActualHours, task.WeightedHours, intervals, reports);
+            task.Version, timer, task.AcceptedAt, task.ActualHours, task.WeightedHours, intervals, reports)
+        {
+            CreatedAt = task.CreatedAt,
+            Attributes = JsonSerializer.Deserialize<Dictionary<string, string>>(task.AttributesJson) ?? [],
+            ActualMilliseconds = task.ActualMilliseconds ?? 0,
+            WeightedMilliseconds = task.WeightedMilliseconds ?? 0
+        };
     }
 }

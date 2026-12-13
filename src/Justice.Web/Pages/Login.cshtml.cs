@@ -13,7 +13,10 @@ public sealed class LoginModel(IAccounts accounts) : JusticePage
     public Credentials Input { get; set; } = new();
 
     [BindProperty(SupportsGet = true)]
-    public string? ReturnUrl { get; set; }
+    public string? ReturnUrl
+    {
+        get; set;
+    }
 
     public IActionResult OnGet() => User.Identity?.IsAuthenticated == true
         ? RedirectToPage("/Index")
@@ -27,13 +30,15 @@ public sealed class LoginModel(IAccounts accounts) : JusticePage
         try
         {
             var user = await accounts.SignInAsync(new LoginRequest(Input.Login, Input.Password), cancellationToken);
-            if (user.Role == UserRole.Employee)
+            if (!user.Roles.Any(x => x != UserRole.Employee))
             {
                 ModelState.AddModelError(string.Empty, "Для входа исполнителя откройте приложение Justice для Windows.");
                 return Page();
             }
 
             await WebSession.SignInAsync(HttpContext, user, cancellationToken);
+            if (user.RequirePasswordChange)
+                return RedirectToPage("/Password");
 
             return Url.IsLocalUrl(ReturnUrl) ? LocalRedirect(ReturnUrl!) : RedirectToPage("/Index");
         }

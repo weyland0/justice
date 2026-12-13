@@ -24,6 +24,8 @@ public sealed record ReportItem(ReportDto Report)
         ReviewDecision.Return => "Возвращён",
         _ => "На проверке"
     };
+    public string SentIntervals => string.Join("; ", Report.IntervalsSnapshot.Select(i => $"{Display.LocalDate(i.Start)} — {(i.End is { } e ? Display.LocalDate(e) : "открыт")}"));
+    public string CheckedIntervals => string.Join("; ", Report.ReviewedIntervals.Select(i => $"{Display.LocalDate(i.Start)} — {(i.End is { } e ? Display.LocalDate(e) : "открыт")}"));
     public string Result => Report.ReviewedAt is { } reviewedAt
         ? $"{Decision} · {Report.ReviewerName} · {Display.LocalDate(reviewedAt)}"
         : Decision;
@@ -60,6 +62,7 @@ public sealed record PaymentRevisionItem(PaymentRevisionDto Revision)
 
 internal static class Display
 {
+    public static string Timezone { get; set; } = "Europe/Moscow";
     private static readonly CultureInfo Russian = CultureInfo.GetCultureInfo("ru-RU");
 
     public static string Status(WorkStatus status) => status switch
@@ -72,7 +75,7 @@ internal static class Display
         _ => "Неизвестный статус"
     };
 
-    public static string LocalDate(DateTimeOffset date) => date.ToLocalTime().ToString("dd.MM.yyyy HH:mm:ss zzz", Russian);
+    public static string LocalDate(DateTimeOffset date) => TimeZoneInfo.ConvertTime(date, TimeZoneInfo.FindSystemTimeZoneById(Timezone)).ToString("dd.MM.yyyy HH:mm:ss zzz", Russian);
     public static string Amount(decimal value) => value.ToString("N2", Russian);
     public static string Hours(decimal value) => value.ToString("0.##", Russian);
 }

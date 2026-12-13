@@ -77,13 +77,19 @@ public sealed class WorkflowIntegrationTests
         Assert.AreEqual(0, (await Call(service => service.ListAsync(OtherEmployee))).Count);
 
         var missing = await Denied(404, () => Call(service => service.AssignAsync(Manager,
-            request with { EmployeeId = OtherEmployee })));
+            request with
+            {
+                EmployeeId = OtherEmployee
+            })));
         Assert.AreEqual("not_found", missing.Error.Code);
         await Denied(404, () => Call(service => service.GetAsync(OtherEmployee, assigned.Id)));
         foreach (var invalid in new[] { "", "   ", new string('я', 201) })
         {
             var validation = await Denied(400, () => Call(service => service.AssignAsync(Manager,
-                request with { Title = invalid })));
+                request with
+                {
+                    Title = invalid
+                })));
             Assert.AreEqual("title", validation.Error.Field);
         }
 
@@ -95,7 +101,7 @@ public sealed class WorkflowIntegrationTests
     {
         var first = await AssignAsync();
         var second = await AssignAsync();
-        var start = new TimerCommandRequest(TimerAction.Start, Guid.NewGuid());
+        var start = new TimerCommandRequest(TimerAction.Start, Guid.NewGuid()) { Version = first.Version };
         var started = await Call(service => service.TimerAsync(Employee, first.Id, start));
         clock.Advance(TimeSpan.FromMinutes(10));
         var reconnected = await Call(service => service.GetAsync(Manager, first.Id));
@@ -106,7 +112,10 @@ public sealed class WorkflowIntegrationTests
         Assert.AreEqual(started.Timer, replay.Timer);
         Assert.AreEqual(1, replay.Intervals.Count);
         await Denied(409, () => Call(service => service.TimerAsync(Employee, first.Id,
-            start with { Action = TimerAction.Pause })));
+            start with
+            {
+                Action = TimerAction.Pause
+            })));
         await Denied(409, () => RunTimerAsync(second.Id, TimerAction.Start));
 
         clock.Advance(TimeSpan.FromMinutes(50));
@@ -180,7 +189,11 @@ public sealed class WorkflowIntegrationTests
 
         clock.Advance(TimeSpan.FromHours(2));
         var finished = await RunTimerAsync(task.Id, TimerAction.Finish);
-        report = report with { Version = finished.Version, Link = "https://example.test/work" };
+        report = report with
+        {
+            Version = finished.Version,
+            Link = "https://example.test/work"
+        };
         var first = await Call(service => service.SubmitAsync(Employee, task.Id, report));
         Assert.AreEqual(WorkStatus.InReview, first.Status);
         var replay = await Call(service => service.SubmitAsync(Employee, task.Id, report));
@@ -211,7 +224,10 @@ public sealed class WorkflowIntegrationTests
         var interval = accepted.Intervals.Single();
         await Denied(409, () => Call(service => service.CorrectAsync(Manager, task.Id,
             new CorrectIntervalRequest(interval.Id, interval.Start, interval.Start.AddHours(1),
-                "Повторная правка недоступна", interval.Version))));
+                "Повторная правка недоступна", interval.Version)
+            {
+                RequestId = Guid.NewGuid()
+            })));
 
         await using var db = new JusticeDb(options);
         var audit = await db.Audit.Where(entry => entry.Action.StartsWith("report_")).ToArrayAsync();
@@ -272,7 +288,11 @@ public sealed class WorkflowIntegrationTests
 
         var interval = started.Intervals.Single();
         var correction = new CorrectIntervalRequest(interval.Id, interval.Start, interval.Start.AddHours(2),
-            "Подтверждённое окончание после сбоя", interval.Version);
+            "Подтверждённое окончание после сбоя", interval.Version)
+        {
+            RequestId = Guid.NewGuid(),
+            CloseOpen = true
+        };
         await Denied(403, () => Call(service => service.CorrectAsync(Employee, task.Id, correction)));
         await Denied(404, () => Call(service => service.CorrectAsync(OtherManager, task.Id, correction)));
         await Denied(400, () => Call(service => service.CorrectAsync(Manager, task.Id, correction with { Reason = "" })));
@@ -280,12 +300,18 @@ public sealed class WorkflowIntegrationTests
         Assert.AreEqual(TimerState.Finished, corrected.Timer.State);
         Assert.AreEqual(7200L, corrected.Timer.AccumulatedSeconds);
         Assert.AreEqual(interval.Version + 1, corrected.Intervals.Single().Version);
-        await Denied(409, () => Call(service => service.CorrectAsync(Manager, task.Id, correction)));
+        await Denied(409, () => Call(service => service.CorrectAsync(Manager, task.Id, correction with { RequestId = Guid.NewGuid() })));
 
         var other = await AssignAsync();
         var otherStarted = await RunTimerAsync(other.Id, TimerAction.Start);
-        var overlapping = correction with { End = otherStarted.Timer.ActiveSince!.Value.AddMinutes(1),
-            Version = corrected.Intervals.Single().Version };
+        clock.Advance(TimeSpan.FromMinutes(5));
+        var overlapping = correction with
+        {
+            End = otherStarted.Timer.ActiveSince!.Value.AddMinutes(1),
+            Version = corrected.Intervals.Single().Version,
+            RequestId = Guid.NewGuid(),
+            CloseOpen = false
+        };
         await Denied(409, () => Call(service => service.CorrectAsync(Manager, task.Id, overlapping)));
 
         await using var db = new JusticeDb(options);
@@ -299,8 +325,15 @@ public sealed class WorkflowIntegrationTests
     private Task<WorkTaskDto> AssignAsync() => Call(service => service.AssignAsync(Manager,
         new AssignTaskRequest(Employee, "Задача", "Описание", "Результат", Option)));
 
-    private Task<WorkTaskDto> RunTimerAsync(Guid taskId, TimerAction action) =>
-        Call(service => service.TimerAsync(Employee, taskId, new TimerCommandRequest(action, Guid.NewGuid())));
+    private async Task<WorkTaskDto> RunTimerAsync(Guid taskId, TimerAction action)
+    {
+        var current = await Call(service => service.GetAsync(Employee, taskId));
+        return await Call(service => service.TimerAsync(Employee, taskId, new(action, Guid.NewGuid())
+        {
+            Version = current.Version,
+            IntervalId = current.Intervals.SingleOrDefault(x => x.End == null)?.Id
+        }));
+    }
 
     private async Task<T> Call<T>(Func<IWorkflow, Task<T>> action)
     {

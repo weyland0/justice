@@ -47,7 +47,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             new("На доработке", WorkStatus.ChangesRequested), new("Принята", WorkStatus.Accepted)
         ];
         selectedFilter = Filters[0];
-        var today = DateTime.Today;
+        var today = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById(Display.Timezone)).DateTime;
         PeriodFrom = new DateTime(today.Year, today.Month, 1);
         PeriodTo = PeriodFrom.Value.AddMonths(1);
 
@@ -58,54 +58,142 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         FinishCommand = CreateTimerCommand(TimerAction.Finish);
         SubmitCommand = CreateCommand(SubmitAsync, CanSubmit);
         RetryCommand = CreateCommand(() => RunAsync(() => SendPendingAsync(retry: true)), () => Ready && pending is not null);
-        SignOutCommand = CreateCommand(SignOutAsync, () => Ready);
+        SignOutCommand = CreateCommand(SignOutAsync, () => IsSignedIn && !IsBusy);
         StatisticsCommand = CreateCommand(LoadStatisticsAsync, () => Ready);
         OpenStatisticTaskCommand = CreateCommand(OpenStatisticTaskAsync, () => Ready && selectedStatistic is not null);
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
-    public Uri Endpoint { get; }
+    public Uri Endpoint
+    {
+        get;
+    }
     public string LoginName { get; set; } = "";
     public string RegistrationName { get; set; } = "";
     public string RegistrationLogin { get; set; } = "";
-    public DateTime? PeriodFrom { get; set; }
-    public DateTime? PeriodTo { get; set; }
-    public IReadOnlyList<TaskFilter> Filters { get; }
-    public ICommand RefreshCommand { get; }
-    public ICommand StartCommand { get; }
-    public ICommand PauseCommand { get; }
-    public ICommand ResumeCommand { get; }
-    public ICommand FinishCommand { get; }
-    public ICommand SubmitCommand { get; }
-    public ICommand RetryCommand { get; }
-    public ICommand SignOutCommand { get; }
-    public ICommand StatisticsCommand { get; }
-    public ICommand OpenStatisticTaskCommand { get; }
+    public bool RequirePasswordChange => user?.RequirePasswordChange == true;
+    public string NewPassword { get; set; } = "";
+    public string PasswordConfirmation { get; set; } = "";
+    public async Task ChangePasswordAsync(string oldPassword, string newPassword, string confirmation) => await RunAsync(async () => { await api.ChangePasswordAsync(new(oldPassword, newPassword, confirmation), lifetime.Token); ClearWorkspace(); ShowMessage("Пароль изменён. Войдите снова."); });
+    public DateTime? PeriodFrom
+    {
+        get; set;
+    }
+    public DateTime? PeriodTo
+    {
+        get; set;
+    }
+    public IReadOnlyList<TaskFilter> Filters
+    {
+        get;
+    }
+    public ICommand RefreshCommand
+    {
+        get;
+    }
+    public ICommand StartCommand
+    {
+        get;
+    }
+    public ICommand PauseCommand
+    {
+        get;
+    }
+    public ICommand ResumeCommand
+    {
+        get;
+    }
+    public ICommand FinishCommand
+    {
+        get;
+    }
+    public ICommand SubmitCommand
+    {
+        get;
+    }
+    public ICommand RetryCommand
+    {
+        get;
+    }
+    public ICommand SignOutCommand
+    {
+        get;
+    }
+    public ICommand StatisticsCommand
+    {
+        get;
+    }
+    public ICommand OpenStatisticTaskCommand
+    {
+        get;
+    }
 
     public bool IsSignedIn => user is not null;
     public string UserName => user?.DisplayName ?? "";
-    public bool IsBusy { get => isBusy; private set => Set(ref isBusy, value); }
-    public bool IsError { get => isError; private set => Set(ref isError, value); }
-    public string? Message { get => message; private set => Set(ref message, value); }
+    public bool IsBusy
+    {
+        get => isBusy; private set => Set(ref isBusy, value);
+    }
+    public bool IsError
+    {
+        get => isError; private set => Set(ref isError, value);
+    }
+    public string? Message
+    {
+        get => message; private set => Set(ref message, value);
+    }
     public bool HasMessage => !string.IsNullOrEmpty(Message);
     public bool HasPending => pending is not null;
     public string PendingMessage => pending is { } action
         ? $"Сервер не подтвердил действие по задаче «{action.TaskTitle}». Обновите карточку или повторите запрос."
         : "";
 
-    public int AuthTab { get => authTab; set => Set(ref authTab, value); }
-    public int WorkspaceTab { get => workspaceTab; set => Set(ref workspaceTab, value); }
-    public string ReportText { get => reportText; set => Set(ref reportText, value); }
-    public string ReportLink { get => reportLink; set => Set(ref reportLink, value); }
-    public string? ReportTextError { get => reportTextError; private set => Set(ref reportTextError, value); }
-    public string? ReportLinkError { get => reportLinkError; private set => Set(ref reportLinkError, value); }
-    public StatisticsDto? Statistics { get => statistics; private set => Set(ref statistics, value); }
-    public IReadOnlyList<StatisticsItem> StatisticsItems { get => statisticsItems; private set => Set(ref statisticsItems, value); }
-    public IReadOnlyList<PaymentItem> Payments { get => payments; private set => Set(ref payments, value); }
+    public int AuthTab
+    {
+        get => authTab; set => Set(ref authTab, value);
+    }
+    public int WorkspaceTab
+    {
+        get => workspaceTab; set => Set(ref workspaceTab, value);
+    }
+    public string ReportText
+    {
+        get => reportText; set => Set(ref reportText, value);
+    }
+    public string ReportLink
+    {
+        get => reportLink; set => Set(ref reportLink, value);
+    }
+    public string? ReportTextError
+    {
+        get => reportTextError; private set => Set(ref reportTextError, value);
+    }
+    public string? ReportLinkError
+    {
+        get => reportLinkError; private set => Set(ref reportLinkError, value);
+    }
+    public StatisticsDto? Statistics
+    {
+        get => statistics; private set => Set(ref statistics, value);
+    }
+    public IReadOnlyList<StatisticsItem> StatisticsItems
+    {
+        get => statisticsItems; private set => Set(ref statisticsItems, value);
+    }
+    public IReadOnlyList<PaymentItem> Payments
+    {
+        get => payments; private set => Set(ref payments, value);
+    }
     public bool HasLoadedPeriod => Statistics is not null;
     public bool NoPayments => HasLoadedPeriod && Payments.Count == 0;
-    public IReadOnlyList<TaskItem> TaskItems { get => taskItems; private set => Set(ref taskItems, value); }
-    public TaskItem? SelectedTask { get => selectedTask; set => Set(ref selectedTask, value); }
+    public IReadOnlyList<TaskItem> TaskItems
+    {
+        get => taskItems; private set => Set(ref taskItems, value);
+    }
+    public TaskItem? SelectedTask
+    {
+        get => selectedTask; set => Set(ref selectedTask, value);
+    }
 
     public StatisticsItem? SelectedStatistic
     {
@@ -139,7 +227,10 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
-    public WorkTaskDto? Detail { get => detail; private set => Set(ref detail, value); }
+    public WorkTaskDto? Detail
+    {
+        get => detail; private set => Set(ref detail, value);
+    }
     public bool HasDetail => Detail is not null;
     public bool HasIntervals => Intervals.Count > 0;
     public bool HasReports => Reports.Count > 0;
@@ -181,7 +272,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
-    private bool Ready => IsSignedIn && !IsBusy;
+    private bool Ready => IsSignedIn && !IsBusy && !RequirePasswordChange;
 
     public Task SignInAsync(string password) => RunAsync(async () =>
     {
@@ -192,7 +283,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         }
 
         user = await api.SignInAsync(new LoginRequest(LoginName.Trim(), password), lifetime.Token);
-        if (user.Role != UserRole.Employee)
+        if (!user.Roles.Contains(UserRole.Employee))
         {
             try
             {
@@ -207,11 +298,17 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             return;
         }
 
-        Notify(nameof(IsSignedIn), nameof(UserName));
+        Notify(nameof(IsSignedIn), nameof(UserName), nameof(RequirePasswordChange));
+        if (user.RequirePasswordChange)
+        {
+            WorkspaceTab = 2;
+            ShowMessage("Смените временный пароль в разделе смены пароля.");
+            return;
+        }
         await RefreshTasksCoreAsync(null);
     });
 
-    public Task RegisterAsync(string password) => RunAsync(async () =>
+    public Task RegisterAsync(string password, string confirmation) => RunAsync(async () =>
     {
         if (string.IsNullOrWhiteSpace(RegistrationLogin) || string.IsNullOrWhiteSpace(RegistrationName) ||
             string.IsNullOrEmpty(password))
@@ -220,7 +317,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             return;
         }
 
-        await api.RegisterAsync(new RegistrationRequest(RegistrationLogin.Trim(), RegistrationName.Trim(), password),
+        await api.RegisterAsync(new RegistrationRequest(RegistrationLogin.Trim(), RegistrationName.Trim(), password) { PasswordConfirmation = confirmation },
             lifetime.Token);
         LoginName = RegistrationLogin.Trim();
         RegistrationName = "";
@@ -341,10 +438,10 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
         return action switch
         {
-            TimerAction.Start => task.Timer.State == TimerState.Idle,
+            TimerAction.Start => task.Timer.State is TimerState.Idle or TimerState.Finished,
             TimerAction.Pause => task.Timer.State == TimerState.Running,
-            TimerAction.Resume => task.Timer.State == TimerState.Paused,
-            TimerAction.Finish => task.Timer.State is TimerState.Running or TimerState.Paused,
+            TimerAction.Resume => task.Timer.State is TimerState.Paused or TimerState.Finished,
+            TimerAction.Finish => task.Timer.State == TimerState.Running,
             _ => false
         };
     }
@@ -353,7 +450,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     {
         if (Detail is { } task)
         {
-            var request = new TimerCommandRequest(action, Guid.NewGuid());
+            var request = new TimerCommandRequest(action, Guid.NewGuid()) { Version = task.Version, IntervalId = task.Intervals.SingleOrDefault(x => x.End == null)?.Id };
             SetPending(new PendingAction(task.Id, task.Title,
                 token => api.ChangeTimerAsync(task.Id, request, token), IsReport: false));
             await SendPendingAsync(retry: false);

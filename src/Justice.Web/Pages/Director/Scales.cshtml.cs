@@ -1,84 +1,83 @@
+using System.Text.Json;
 using Justice.Contracts;
+using Justice.Web.Api;
+using Justice.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-
 namespace Justice.Web.Pages.Director;
 
 [Authorize(Roles = nameof(UserRole.Director))]
-public sealed class ScalesModel(IManagement management, IConfiguration configuration) : JusticePage
+public sealed class ScalesModel(ManagementService management, IConfiguration configuration, Mutations mutations) : JusticePage
 {
+    [BindProperty] public string Definition { get; set; } = "";
     [BindProperty]
-    public ScaleForm Input { get; set; } = new();
-
+    public Guid? Id
+    {
+        get; set;
+    }
     [BindProperty]
-    public DateTime? Effective { get; set; }
-
+    public Guid RequestId
+    {
+        get; set;
+    }
+    [BindProperty] public long Version { get; set; } = 1;
+    [BindProperty]
+    public DateTime? Effective
+    {
+        get; set;
+    }
     public CompanyClock Clock { get; } = new(configuration);
     public IReadOnlyList<ScaleDto> Scales { get; private set; } = [];
-
-    public async Task OnGetAsync(CancellationToken cancellationToken) => await LoadAsync(cancellationToken);
-
-    public async Task<IActionResult> OnPostCreateAsync(CancellationToken cancellationToken)
+    public async Task OnGetAsync(CancellationToken ct) => await LoadAsync(ct);
+    public async Task<IActionResult> OnPostSaveAsync(CancellationToken ct)
     {
-        if (ModelState.IsValid)
+        if (!ModelState.IsValid)
         {
-            try
-            {
-                var options = Input.Options.Select(row => new ScaleOptionInput(row.Novelty, row.Qualification, row.Coefficient));
-                await management.CreateScaleAsync(Actor, new CreateScaleRequest(Input.Name, options.ToArray()), cancellationToken);
-                Notice("Проект шкалы создан.");
-                return RedirectToPage();
-            }
-            catch (JusticeException exception)
-            {
-                ShowError(exception);
-            }
+            await LoadAsync(ct);
+            return Page();
         }
 
-        await LoadAsync(cancellationToken);
+        try
+        {
+            var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+            options.Converters.Add(new DecimalStringConverter());
+            var input = JsonSerializer.Deserialize<ScaleDefinitionRequest>(Definition, options) ?? throw V1Mapping.Invalid("definition");
+            await mutations.RunAsync(Actor, RequestId, Id == null ? "web.scales.create" : "web.scales.edit", new
+            {
+                Id,
+                input
+            }, UserRole.Director, Id == null ? null : "scale", Id, () => management.SaveDefinitionAsync(Actor, Id, input, ct), Id == null ? 201 : 200, ct);
+            Notice("Проект шкалы сохранён.");
+            return RedirectToPage();
+        }
+        catch (JusticeException e) { ShowError(e, ""); }
+        catch (JsonException) { ModelState.AddModelError("", "Проверьте определение шкалы."); }
+        await LoadAsync(ct);
         return Page();
     }
-
-    public async Task<IActionResult> OnPostPublishAsync(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> OnPostPublishAsync(Guid id, CancellationToken ct)
     {
-        if (Effective is null)
-            ModelState.AddModelError(nameof(Effective), "Укажите дату вступления в силу.");
-
-        if (ModelState.IsValid)
+        if (!ModelState.IsValid)
         {
-            try
-            {
-                await management.PublishScaleAsync(Actor, id, new PublishScaleRequest(Clock.ToUtc(Effective!.Value)), cancellationToken);
-                Notice("Версия шкалы утверждена.");
-                return RedirectToPage();
-            }
-            catch (JusticeException exception)
-            {
-                ShowError(exception, string.Empty);
-            }
-            catch (ArgumentException)
-            {
-                ModelState.AddModelError(nameof(Effective), "Проверьте время в часовом поясе компании.");
-            }
+            await LoadAsync(ct);
+            return Page();
         }
 
-        await LoadAsync(cancellationToken);
+        try
+        {
+            var input = new PublishScaleRequest(Effective == null ? default : Clock.ToUtc(Effective.Value)) { Version = Version };
+            await mutations.RunAsync(Actor, RequestId, "web.scales.approve", new
+            {
+                id,
+                input
+            }, UserRole.Director, "scale", id, () => management.PublishScaleAsync(Actor, id, input, ct), ct: ct);
+            Notice("Шкала утверждена.");
+            return RedirectToPage();
+        }
+        catch (JusticeException e) { ShowError(e, ""); }
+        catch (ArgumentException) { ModelState.AddModelError("Effective", "Проверьте время."); }
+        await LoadAsync(ct);
         return Page();
     }
-
-    private async Task LoadAsync(CancellationToken cancellationToken) =>
-        Scales = await management.ListScalesAsync(Actor, cancellationToken);
-
-    public sealed class ScaleForm
-    {
-        public string Name { get; set; } = "";
-        public List<OptionForm> Options { get; set; } = [new()];
-    }
-
-    public sealed class OptionForm
-    {
-        public string Novelty { get; set; } = "";
-        public string Qualification { get; set; } = "";
-        public decimal Coefficient { get; set; } = 1;
-    }
+    private async Task LoadAsync(CancellationToken ct) => Scales = await management.ListScalesAsync(Actor, ct);
 }

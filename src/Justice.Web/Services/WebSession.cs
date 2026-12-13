@@ -4,53 +4,52 @@ using Justice.Web.Data;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
-
 namespace Justice.Web.Services;
 
 public static class WebSession
 {
     public const string Scheme = "web";
     internal const string VersionClaim = "session_version";
-
-    public static Guid Actor(ClaimsPrincipal principal) =>
-        Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
-            ? id : throw new JusticeException(401, "session_inactive", "Сеанс завершён. Войдите снова.");
-
-    public static async Task SignInAsync(HttpContext context, UserDto user, CancellationToken cancellationToken = default)
+    internal const string SessionClaim = "session_id";
+    public static Guid Actor(ClaimsPrincipal principal) => Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : throw new JusticeException(401, "SESSION_INACTIVE", "Войдите снова.");
+    public static async Task<SessionDto> SignInAsync(HttpContext context, UserDto user, CancellationToken ct = default)
     {
-        if (user.Role == UserRole.Employee)
-            throw new JusticeException(403, "web_role_required", "Используйте приложение Justice для Windows.");
-
+        var session = await context.RequestServices.GetRequiredService<ApiSessions>().StartAsync(user, "WEB", ct);
         var db = context.RequestServices.GetRequiredService<JusticeDb>();
-        var account = await db.Accounts.AsNoTracking().SingleAsync(item => item.Id == user.Id, cancellationToken);
-        if (account.Status != AccountStatus.Active || account.Role != user.Role)
-            throw new JusticeException(401, "session_inactive", "Права изменились. Войдите снова.");
-        await context.SignInAsync(Scheme, Principal(account, Scheme));
+        var account = await db.Accounts.AsNoTracking().SingleAsync(x => x.Id == user.Id, ct);
+        await context.SignInAsync(Scheme, Principal(account, Scheme, ApiSessions.Hash(session.AccessToken)), new AuthenticationProperties { IsPersistent = false, AllowRefresh = false, IssuedUtc = session.ExpiresAt.AddHours(-8), ExpiresUtc = session.ExpiresAt });
+        return session;
     }
-
-    public static Task SignOutAsync(HttpContext context, CancellationToken cancellationToken = default) =>
-        context.SignOutAsync(Scheme);
-
-    internal static ClaimsPrincipal Principal(Account account, string scheme) =>
-        new(new ClaimsIdentity([
-            new Claim(ClaimTypes.NameIdentifier, account.Id.ToString()),
-            new Claim(ClaimTypes.Name, account.DisplayName),
-            new Claim(ClaimTypes.Role, account.Role.ToString()),
-            new Claim(VersionClaim, account.SessionVersion.ToString(System.Globalization.CultureInfo.InvariantCulture))
-        ], scheme));
-
+    public static async Task SignOutAsync(HttpContext context, CancellationToken cancellationToken = default)
+    {
+        var hash = context.User.FindFirstValue(SessionClaim);
+        if (hash != null)
+        {
+            var db = context.RequestServices.GetRequiredService<JusticeDb>();
+            var clock = context.RequestServices.GetRequiredService<TimeProvider>();
+            await db.Set<ApiSession>().Where(x => x.TokenHash == hash && x.RevokedAt == null).ExecuteUpdateAsync(s => s.SetProperty(x => x.RevokedAt, clock.GetUtcNow()), cancellationToken);
+        }
+        await context.SignOutAsync(Scheme);
+    }
+    internal static ClaimsPrincipal Principal(Account account, string scheme, string sessionId)
+    {
+        var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, account.Id.ToString()), new(ClaimTypes.Name, account.DisplayName), new(VersionClaim, account.SessionVersion.ToString()), new(SessionClaim, sessionId) };
+        claims.AddRange(account.Roles.Select(r => new Claim(ClaimTypes.Role, r.ToString())));
+        if (account.RequirePasswordChange)
+            claims.Add(new("password_change_required", "true"));
+        return new(new ClaimsIdentity(claims, scheme));
+    }
     internal static async Task ValidateAsync(CookieValidatePrincipalContext context)
     {
-        var principal = context.Principal;
         var db = context.HttpContext.RequestServices.GetRequiredService<JusticeDb>();
-        var id = principal?.FindFirstValue(ClaimTypes.NameIdentifier);
-        var version = principal?.FindFirstValue(VersionClaim);
-        if (Guid.TryParse(id, out var actor) && long.TryParse(version, out var sessionVersion) &&
-            await db.Accounts.AsNoTracking().AnyAsync(user => user.Id == actor &&
-                user.Status == AccountStatus.Active && user.SessionVersion == sessionVersion,
-                context.HttpContext.RequestAborted))
+        var now = context.HttpContext.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();
+        var hash = context.Principal?.FindFirstValue(SessionClaim);
+        var id = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (Guid.TryParse(id, out var actor) && hash != null && await (from s in db.Set<ApiSession>()
+                                                                       join u in db.Accounts on s.AccountId equals u.Id
+                                                                       where s.TokenHash == hash && s.AccountId == actor && s.Client == "WEB" && s.ExpiresAt > now && s.RevokedAt == null && s.AccountVersion == u.SessionVersion && u.Status == AccountStatus.Active
+                                                                       select s).AnyAsync(context.HttpContext.RequestAborted))
             return;
-
         context.RejectPrincipal();
         await context.HttpContext.SignOutAsync(Scheme);
     }

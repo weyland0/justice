@@ -32,8 +32,10 @@ internal static class WorkflowRules
 
     public static void CheckVersion(long actual, long expected)
     {
+        if (expected < 1)
+            throw Invalid("version", "Версия должна быть положительным целым числом.");
         if (actual != expected)
-            throw Conflict("stale_version", "Запись уже изменилась. Обновите данные и повторите действие.");
+            throw new JusticeException(409, "VERSION_CONFLICT", "Запись уже изменилась. Обновите данные и повторите действие.", currentVersion: actual);
     }
 
     public static void CheckTimerAction(TimerState timer, TimerAction action)
@@ -43,10 +45,10 @@ internal static class WorkflowRules
 
         var valid = action switch
         {
-            TimerAction.Start => timer == TimerState.Idle,
-            TimerAction.Resume => timer == TimerState.Paused,
+            TimerAction.Start => timer is TimerState.Idle or TimerState.Paused or TimerState.Finished,
+            TimerAction.Resume => timer is TimerState.Paused or TimerState.Finished,
             TimerAction.Pause => timer == TimerState.Running,
-            TimerAction.Finish => timer is TimerState.Running or TimerState.Paused,
+            TimerAction.Finish => timer == TimerState.Running,
             _ => false
         };
 

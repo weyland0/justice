@@ -80,7 +80,9 @@
                                      Text="{Binding RegistrationLogin, UpdateSourceTrigger=PropertyChanged}" />
                             <Label Content="Пароль" Target="{Binding ElementName=RegistrationPassword}" Margin="0,8,0,0" />
                             <PasswordBox x:Name="RegistrationPassword" />
-                            <Button Content="Отправить заявку" Click="Register_Click" HorizontalAlignment="Left"
+                            <Label Content="Подтверждение пароля" />
+                        <PasswordBox x:Name="RegistrationConfirmation" />
+                        <Button Content="Отправить заявку" Click="Register_Click" HorizontalAlignment="Left"
                                     Margin="0,16,0,0" Style="{StaticResource PrimaryButton}" />
                         </StackPanel>
                     </TabItem>
@@ -225,6 +227,10 @@
                                                 <Expander Header="{Binding Title}" Margin="0,0,0,6">
                                                     <StackPanel Margin="18,7,5,9">
                                                         <TextBlock Text="{Binding Report.Text}" TextWrapping="Wrap" />
+                                                        <TextBlock Text="Интервалы при отправке:" FontWeight="SemiBold" />
+                                                        <TextBlock Text="{Binding SentIntervals}" TextWrapping="Wrap" />
+                                                        <TextBlock Text="Проверенные интервалы:" FontWeight="SemiBold" />
+                                                        <TextBlock Text="{Binding CheckedIntervals}" TextWrapping="Wrap" />
                                                         <TextBox Text="{Binding Report.Link, Mode=OneWay}" TextWrapping="Wrap"
                                                                  IsReadOnly="True" BorderThickness="0" Padding="0" Margin="0,5,0,0" />
                                                         <TextBlock Text="{Binding Result}" Style="{StaticResource Muted}" Margin="0,6,0,0" />
@@ -312,6 +318,15 @@
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
+            </TabItem>
+        <TabItem Header="Смена пароля">
+                <StackPanel Margin="20" MaxWidth="420" HorizontalAlignment="Left">
+                    <TextBlock Text="После смены пароля требуется повторный вход." TextWrapping="Wrap" />
+                    <Label Content="Текущий пароль" /><PasswordBox x:Name="OldPassword" />
+                    <Label Content="Новый пароль (12–128 символов)" /><PasswordBox x:Name="ChangedPassword" />
+                    <Label Content="Подтверждение" /><PasswordBox x:Name="ChangedConfirmation" />
+                    <Button Content="Сменить пароль" Click="ChangePassword_Click" />
+                </StackPanel>
             </TabItem>
         </TabControl>
     </Grid>

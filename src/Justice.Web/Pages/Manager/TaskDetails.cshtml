@@ -16,6 +16,8 @@
                 <dt>Исполнитель</dt><dd>@work.EmployeeName</dd>
                 <dt>Статус</dt><dd><span class="status">@Display.Task(work.Status)</span></dd>
                 <dt>Сложность</dt><dd>@Display.Number(work.Coefficient)</dd>
+                <dt>Атрибуты</dt><dd>@string.Join(", ",work.Attributes.Select(x=>$"{x.Key}: {x.Value}"))</dd>
+                <dt>Учтено всего</dt><dd>@Display.Number(work.Timer.AccumulatedSeconds/3600m) ч закрытых интервалов</dd>
                 <dt>Таймер</dt><dd>@Display.Timer(work.Timer.State)</dd>
                 @if (work.AcceptedAt is not null)
                 {
@@ -41,6 +43,8 @@
                     <h3>Версия @report.Revision · @Display.Review(report.Decision)</h3>
                     <p class="muted">@Model.Clock.Format(report.SubmittedAt)</p>
                     <p class="preserve">@report.Text</p>
+                    <details><summary>Интервалы при отправке</summary>@foreach(var i in report.IntervalsSnapshot){<p>@Model.Clock.Format(i.Start) — @Model.Clock.Format(i.End)</p>}</details>
+                    @if(report.Decision!=null){<details><summary>Проверенные интервалы</summary>@foreach(var i in report.ReviewedIntervals){<p>@Model.Clock.Format(i.Start) — @Model.Clock.Format(i.End)</p>}</details>}
                     @if (Uri.TryCreate(report.Link, UriKind.Absolute, out var link) &&
                         (link.Scheme == Uri.UriSchemeHttps || link.Scheme == Uri.UriSchemeHttp))
                     {
@@ -89,11 +93,13 @@
                 @if (work.Status != WorkStatus.Accepted)
                 {
                     <details>
-                        <summary>Исправить интервал</summary>
+                        <summary>@(interval.End is null?"Закрыть спорный интервал":"Исправить интервал")</summary>
                         <form method="post" asp-page-handler="Correct" asp-route-id="@work.Id" class="stack">
+                            <input type="hidden" name="Correction.RequestId" value="@Guid.NewGuid()" />
+                            <input type="hidden" name="Correction.CloseOpen" value="@(interval.End is null ? "true":"false")" />
                             <input type="hidden" name="Correction.IntervalId" value="@interval.Id" />
                             <input type="hidden" name="Correction.Version" value="@interval.Version" />
-                            <label>Начало <input type="datetime-local" name="Correction.Start" value="@Model.Clock.Input(interval.Start)" required /></label>
+                            <label>Начало <input type="datetime-local" name="Correction.Start" value="@Model.Clock.Input(interval.Start)" readonly="@(interval.End is null)" required /></label>
                             <label>Конец <input type="datetime-local" name="Correction.End" value="@Model.Clock.Input(interval.End)" required /></label>
                             <label>Причина <textarea name="Correction.Reason" maxlength="2000" required></textarea></label>
                             <button class="button secondary" type="submit">Сохранить исправление</button>
@@ -104,3 +110,7 @@
         }
     </section>
 </div>
+
+<section class="panel"><h2>История исправлений времени</h2>
+@foreach(var change in Model.Audit.Where(x=>x.ObjectType=="INTERVAL")){<article><p>@Model.Clock.Format(change.AtUtc) · автор @change.AuthorId · @change.Reason</p><p>Прежние границы: @Model.Bounds(change.Before)</p><p>Новые границы: @Model.Bounds(change.After)</p></article>}
+@if(!Model.Audit.Any(x=>x.ObjectType=="INTERVAL")){<p>Исправлений не было.</p>}</section>

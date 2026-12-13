@@ -8,18 +8,30 @@ namespace Justice.Web.Pages.Director;
 public sealed class SummaryModel(IAccounts accounts, IManagement management, IConfiguration configuration) : JusticePage
 {
     [BindProperty(SupportsGet = true)]
-    public DateOnly? From { get; set; }
+    public DateOnly? From
+    {
+        get; set;
+    }
 
     [BindProperty(SupportsGet = true)]
-    public DateOnly? To { get; set; }
+    public DateOnly? To
+    {
+        get; set;
+    }
 
     [BindProperty(SupportsGet = true)]
-    public Guid? DepartmentId { get; set; }
+    public Guid? DepartmentId
+    {
+        get; set;
+    }
 
     public CompanyClock Clock { get; } = new(configuration);
     public IReadOnlyList<DepartmentDto> Departments { get; private set; } = [];
     public IReadOnlyList<PaymentDto> Payments { get; private set; } = [];
-    public StatisticsDto? Summary { get; private set; }
+    public StatisticsDto? Summary
+    {
+        get; private set;
+    }
 
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
@@ -30,6 +42,12 @@ public sealed class SummaryModel(IAccounts accounts, IManagement management, ICo
         try
         {
             Departments = await accounts.ListDepartmentsAsync(Actor, cancellationToken);
+            DepartmentId ??= Departments.FirstOrDefault()?.Id;
+            if (DepartmentId == null)
+            {
+                Summary = new(From.Value, To.Value, 0, 0, 0, []);
+                return;
+            }
             var period = new PeriodQuery(From.Value, To.Value, DepartmentId: DepartmentId);
             var summary = await management.StatisticsAsync(Actor, period, cancellationToken);
             Payments = await management.ListPaymentsAsync(Actor, period, cancellationToken);

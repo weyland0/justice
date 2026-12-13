@@ -38,6 +38,7 @@ public static class Display
         AccountStatus.Pending => "Ожидает подтверждения",
         AccountStatus.Active => "Активна",
         AccountStatus.Blocked => "Заблокирована",
+        AccountStatus.Rejected => "Отклонена",
         _ => status.ToString()
     };
 
@@ -74,7 +75,10 @@ public static class Display
 
 public sealed class CompanyClock(IConfiguration configuration)
 {
-    public TimeZoneInfo Zone { get; } = TimeZoneInfo.FindSystemTimeZoneById(
+    public TimeZoneInfo Zone
+    {
+        get;
+    } = TimeZoneInfo.FindSystemTimeZoneById(
         configuration["Justice:TimeZone"] ?? "Europe/Moscow");
 
     public DateOnly Today => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, Zone).DateTime);

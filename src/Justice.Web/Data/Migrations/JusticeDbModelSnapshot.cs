@@ -28,6 +28,9 @@ namespace Justice.Web.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("AccessReason")
+                        .HasColumnType("text");
+
                     b.Property<Guid?>("DepartmentId")
                         .HasColumnType("uuid");
 
@@ -48,7 +51,13 @@ namespace Justice.Web.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<bool>("RequirePasswordChange")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("Role")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RolesMask")
                         .HasColumnType("integer");
 
                     b.Property<long>("SessionVersion")
@@ -57,6 +66,10 @@ namespace Justice.Web.Data.Migrations
 
                     b.Property<int>("Status")
                         .HasColumnType("integer");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
 
                     b.HasKey("Id");
 
@@ -82,7 +95,17 @@ namespace Justice.Web.Data.Migrations
                     b.Property<long>("AccountVersion")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("Client")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("TokenHash");
@@ -205,14 +228,16 @@ namespace Justice.Web.Data.Migrations
                         .HasColumnType("text");
 
                     b.Property<decimal?>("Bonus")
-                        .HasColumnType("numeric");
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
 
                     b.Property<string>("Reason")
                         .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<decimal>("Salary")
-                        .HasColumnType("numeric");
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
 
                     b.Property<DateTimeOffset>("SavedAt")
                         .HasColumnType("timestamp with time zone");
@@ -251,6 +276,9 @@ namespace Justice.Web.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<int>("StatusCode")
+                        .HasColumnType("integer");
+
                     b.HasKey("ActorId", "Operation", "RequestId");
 
                     b.ToTable("RequestReceipts", (string)null);
@@ -262,8 +290,18 @@ namespace Justice.Web.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("AttributesJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("AttributesKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<decimal>("Coefficient")
-                        .HasColumnType("numeric");
+                        .HasPrecision(12, 4)
+                        .HasColumnType("numeric(12,4)");
 
                     b.Property<string>("Novelty")
                         .IsRequired()
@@ -278,7 +316,7 @@ namespace Justice.Web.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ScaleId", "Novelty", "Qualification")
+                    b.HasIndex("ScaleId", "AttributesKey")
                         .IsUnique();
 
                     b.ToTable("ScaleOptions", null, t =>
@@ -293,6 +331,16 @@ namespace Justice.Web.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset?>("ApprovedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ApprovedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AttributeDefinitionsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<Guid>("AuthorId")
                         .HasColumnType("uuid");
 
@@ -303,6 +351,10 @@ namespace Justice.Web.Data.Migrations
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
 
                     b.HasKey("Id");
 
@@ -365,6 +417,10 @@ namespace Justice.Web.Data.Migrations
                     b.Property<int?>("Decision")
                         .HasColumnType("integer");
 
+                    b.Property<string>("IntervalsSnapshotJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("Link")
                         .HasMaxLength(2048)
                         .HasColumnType("character varying(2048)");
@@ -374,6 +430,10 @@ namespace Justice.Web.Data.Migrations
 
                     b.Property<Guid?>("ReviewedBy")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("ReviewedIntervalsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<string>("ReviewerName")
                         .HasColumnType("text");
@@ -418,8 +478,16 @@ namespace Justice.Web.Data.Migrations
                     b.Property<decimal?>("ActualHours")
                         .HasColumnType("numeric");
 
+                    b.Property<long?>("ActualMilliseconds")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("AttributesJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<decimal>("Coefficient")
-                        .HasColumnType("numeric");
+                        .HasPrecision(12, 4)
+                        .HasColumnType("numeric(12,4)");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -463,6 +531,10 @@ namespace Justice.Web.Data.Migrations
 
                     b.Property<decimal?>("WeightedHours")
                         .HasColumnType("numeric");
+
+                    b.Property<decimal?>("WeightedMilliseconds")
+                        .HasPrecision(28, 4)
+                        .HasColumnType("numeric(28,4)");
 
                     b.HasKey("Id");
 

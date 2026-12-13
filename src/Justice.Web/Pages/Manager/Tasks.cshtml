@@ -51,6 +51,7 @@
     <section class="panel">
         <h2>Назначить задачу</h2>
         <form method="post" asp-page-handler="Assign" class="stack">
+<input type="hidden" name="Input.RequestId" value="@Guid.NewGuid()" />
             <div asp-validation-summary="All" class="validation"></div>
             <label>
                 Исполнитель
@@ -84,7 +85,7 @@
                     <option value="">Выберите сочетание атрибутов</option>
                     @foreach (var option in Model.Scale?.Options ?? [])
                     {
-                        <option value="@option.Id">@option.Novelty / @option.Qualification · @Display.Number(option.Coefficient)</option>
+                        <option value="@option.Id">@string.Join(" / ",option.Attributes.Select(a=>$"{Model.Scale!.AttributeDefinitions.FirstOrDefault(d=>d.Code==a.Key)?.Name??a.Key}: {Model.Scale!.AttributeDefinitions.FirstOrDefault(d=>d.Code==a.Key)?.Values.FirstOrDefault(v=>v.Code==a.Value)?.Name??a.Value}")) · @Display.Number(option.Coefficient)</option>
                     }
                 </select>
                 <span asp-validation-for="Input.ScaleOptionId"></span>

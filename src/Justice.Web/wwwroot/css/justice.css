@@ -112,3 +112,8 @@ details form, details .table-wrap { margin-top: .8rem; }
     .split { grid-template-columns: minmax(0, 1fr); }
     .session { margin-inline-start: 0; }
 }
+
+fieldset { border: 1px solid var(--border); border-radius: .35rem; padding: .8rem; display: grid; gap: .5rem; margin: .5rem 0; }
+fieldset label:has(input[type=checkbox]) { display: flex; align-items: center; gap: .6rem; font-weight: 500; }
+input[type=checkbox] { width: 1.15rem; min-height: 1.15rem; height: 1.15rem; padding: 0; margin: 0; flex: none; }
+.editor-content { display: grid; gap: .8rem; }

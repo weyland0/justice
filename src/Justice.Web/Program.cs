@@ -30,22 +30,39 @@ builder.Services.AddScoped<IManagement>(services => services.GetRequiredService<
 builder.Services.AddScoped<IScaleSelection>(services => services.GetRequiredService<ManagementService>());
 builder.Services.AddScoped<IWorkflow, WorkflowService>();
 builder.Services.AddScoped<ApiSessions>();
+builder.Services.AddScoped<Mutations>();
+builder.Services.AddScoped<V1Queries>();
+builder.Services.AddAntiforgery(o => o.HeaderName = "X-CSRF-TOKEN");
 builder.Services.AddRazorPages();
 builder.Services.ConfigureHttpJsonOptions(options =>
-    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
+    {
+        options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
+        options.SerializerOptions.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow;
+        options.SerializerOptions.RespectNullableAnnotations = true;
+        options.SerializerOptions.Converters.Add(new DecimalStringConverter());
+        options.SerializerOptions.Converters.Add(new UtcConverter());
+    });
 builder.Services.AddAuthentication(WebSession.Scheme)
     .AddCookie(WebSession.Scheme, options =>
     {
         options.LoginPath = "/Login";
         options.AccessDeniedPath = "/AccessDenied";
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
+        options.SlidingExpiration = false;
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Events.OnRedirectToLogin = c => { if (c.Request.Path.StartsWithSegments("/api")) { c.Response.StatusCode = 401; return Task.CompletedTask; } c.Response.Redirect(c.RedirectUri); return Task.CompletedTask; };
+        options.Events.OnRedirectToAccessDenied = c => { if (c.Request.Path.StartsWithSegments("/api")) { c.Response.StatusCode = 403; return Task.CompletedTask; } c.Response.Redirect(c.RedirectUri); return Task.CompletedTask; };
         options.Cookie.Name = "__Host-Justice";
         options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
         options.Events.OnValidatePrincipal = WebSession.ValidateAsync;
     })
     .AddScheme<AuthenticationSchemeOptions, ApiAuthenticationHandler>(ApiSessions.Scheme, _ => { });
-builder.Services.AddAuthorization(options => options.AddPolicy("desktop", policy =>
-    policy.AddAuthenticationSchemes(ApiSessions.Scheme).RequireAuthenticatedUser().RequireRole(nameof(UserRole.Employee))));
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("desktop", policy => policy.AddAuthenticationSchemes(ApiSessions.Scheme).RequireAuthenticatedUser().RequireRole(nameof(UserRole.Employee)));
+    options.AddPolicy("v1", policy => policy.AddAuthenticationSchemes(ApiSessions.Scheme, WebSession.Scheme).RequireAuthenticatedUser());
+});
 
 var app = builder.Build();
 if (initialize)
@@ -63,6 +80,9 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
         var error = exception switch
         {
             JusticeException businessError => businessError,
+            Microsoft.AspNetCore.Antiforgery.AntiforgeryValidationException => new JusticeException(400, "CSRF_INVALID", "Запрос формы не подтверждён."),
+            BadHttpRequestException => new JusticeException(400, "VALIDATION", "Проверьте формат запроса."),
+            System.Text.Json.JsonException => new JusticeException(400, "VALIDATION", "Проверьте формат JSON."),
             DbUpdateConcurrencyException => new JusticeException(409, "stale_version",
                 "Данные были изменены. Обновите страницу и повторите действие."),
             _ => new JusticeException(500, "server_error", "Не удалось выполнить операцию.")
@@ -98,6 +118,25 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
+app.Use(async (http, next) =>
+{
+    if (http.User.Identity?.IsAuthenticated == true && http.User.HasClaim("password_change_required", "true"))
+    {
+        var path = http.Request.Path.Value ?? "";
+        if (path is not ("/Password" or "/Logout" or "/api/v1/me" or "/api/v1/auth/password" or "/api/v1/auth/logout"))
+        {
+            if (path.StartsWith("/api/", StringComparison.Ordinal))
+            {
+                http.Response.StatusCode = 403;
+                await http.Response.WriteAsJsonAsync(new ApiError("PASSWORD_CHANGE_REQUIRED", "Сначала смените временный пароль."));
+            }
+            else
+                http.Response.Redirect("/Password");
+            return;
+        }
+    }
+    await next();
+});
 app.MapRazorPages();
-app.MapDesktopApi();
+app.MapV1Api();
 app.Run();
