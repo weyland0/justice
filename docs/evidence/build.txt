@@ -1,0 +1,10 @@
+  Justice.Contracts -> /Users/weyland/.codex/worktrees/justice-spec-alignment/justice/src/Justice.Contracts/bin/Release/net10.0/Justice.Contracts.dll
+  Justice.Desktop -> /Users/weyland/.codex/worktrees/justice-spec-alignment/justice/src/Justice.Desktop/bin/Release/net10.0-windows/Justice.Desktop.dll
+  Justice.Web -> /Users/weyland/.codex/worktrees/justice-spec-alignment/justice/src/Justice.Web/bin/Release/net10.0/Justice.Web.dll
+  Justice.Tests -> /Users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/Justice.Tests/bin/Release/net10.0/Justice.Tests.dll
+
+Сборка успешно завершена.
+    Предупреждений: 0
+    Ошибок: 0
+
+Прошло времени 00:00:02.54

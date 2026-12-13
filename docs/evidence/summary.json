@@ -1,0 +1,81 @@
+{
+  "date": "2026-12-13",
+  "applicationSourceCommit": "f273c91dbc3f103d9048e997f7d84d083a826fc6",
+  "applicationSourceSha256": "d149d84789d03917beb39661d9fde81d52c1a74660c3a94ed4b708c67010783c",
+  "applicationSourceHashMethod": "SHA256 of compact JSON array of sorted git ls-files src path/SHA256 pairs",
+  "environment": {
+    "hardware": "Mac14,15 ARM64; 8 logical / 8 physical cores; 8 GiB RAM",
+    "os": "macOS 26.6.2",
+    "sdk": "10.0.100",
+    "postgres": "17.9",
+    "topology": "server, PostgreSQL and generator on one host; HTTPS loopback; isolated synthetic databases"
+  },
+  "automatedTests": {
+    "passed": 26,
+    "failed": 0,
+    "skipped": 0
+  },
+  "cleanProductionBootstrap": {
+    "accounts": 1,
+    "onlyAdmin": true,
+    "requiresPasswordChange": true,
+    "scales": 0,
+    "migrations": 3
+  },
+  "pending": [
+    "Native WPF installation, execution, update and rollback on clean Windows x64",
+    "Agreed versions of three browsers",
+    "Full manual execution of all 71 test variants",
+    "26-hour observation of scheduled daily backups",
+    "Teacher acceptance of revised specification, tests and implementation"
+  ],
+  "loadTest": {
+    "executedAt": "2026-12-13T16:06:41.809446+00:00",
+    "users": {
+      "executors": 40,
+      "managers": 5,
+      "heads": 5
+    },
+    "tasks": 10000,
+    "warmup": {
+      "durationSeconds": 307.48004891723394,
+      "rounds": 33,
+      "ordinaryCount": 11880,
+      "statisticsCount": 1320,
+      "ordinaryP95Ms": 47.38733312115073,
+      "statisticsP95Ms": 34.64862518012524,
+      "errors": []
+    },
+    "measurement": {
+      "durationSeconds": 901.4631404168904,
+      "rounds": 97,
+      "ordinaryCount": 34920,
+      "statisticsCount": 3880,
+      "ordinaryP95Ms": 45.35687528550625,
+      "statisticsP95Ms": 31.498333904892206,
+      "errors": []
+    },
+    "checks": {
+      "ordinary_p95": true,
+      "statistics_p95": true,
+      "no_errors": true,
+      "full_duration": true,
+      "required_think_time": true
+    },
+    "status": "passed",
+    "postRunIntegrity": {
+      "tasks": 10000,
+      "accepted": 2000,
+      "acceptedActualMs": 7200000000,
+      "acceptedWeightedMs": 7200000000.0,
+      "reports": 5440,
+      "receipts": 20800,
+      "publicReceipts": 10400,
+      "workflowAudits": 10400,
+      "employeesWithTwoOpen": 0,
+      "overlaps": 0,
+      "allGeneratorReceiptsPresent": true
+    },
+    "applicationSourceSha256": "d149d84789d03917beb39661d9fde81d52c1a74660c3a94ed4b708c67010783c"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "database": "justice_restore_final",
+  "startedAt": "2026-12-13T15:40:04.667834+00:00",
+  "startedMonotonic": 3199675.31240075,
+  "restoredAt": "2026-12-13T15:40:05.079245+00:00",
+  "databaseRestoreSeconds": 0.4115102500654757,
+  "businessDataMatched": true,
+  "manifest": "backup-manifest.json",
+  "status": "restore_and_control_passed",
+  "incidentAt": "2026-12-13T15:40:04.639164+00:00",
+  "consistentAt": "2026-12-13 18:38:53.519323+03",
+  "controlScenarioCompletedAt": "2026-12-13T15:40:40.859587+00:00",
+  "fourRolesVerified": true,
+  "taskCycleVerified": true,
+  "rtoSeconds": 36.22026270823002,
+  "rpoSeconds": 71.119841,
+  "rtoWithin4Hours": true,
+  "rpoWithin24Hours": true,
+  "postBackupMarkerAbsentAfterRestore": true
+}

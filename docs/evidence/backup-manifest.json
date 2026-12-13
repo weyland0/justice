@@ -1,0 +1,74 @@
+{
+  "startedAt": "2026-12-13T15:38:53.481389+00:00",
+  "consistentAt": "2026-12-13 18:38:53.519323+03",
+  "completedAt": "2026-12-13T15:38:53.623063+00:00",
+  "dump": "justice-20261213T153853479203Z.dump",
+  "sha256": "69cfa6522d0c9d38214088f6acdd34fbd8116c26a9b5d8d1601f7ecc8a0c66ef",
+  "applicationVersion": "f273c91",
+  "migrations": [
+    "20261207213809_InitialJustice",
+    "20261213150341_AlignFunctionalSpecification",
+    "20261213151948_GeneralAttributeRules"
+  ],
+  "environment": {
+    "database": "justice_release",
+    "postgres": "PostgreSQL 17.9 (Homebrew) on aarch64-apple-darwin25.2.0, compiled by Apple clang version 17.0.0 (clang-1700.6.3.2), 64-bit"
+  },
+  "tables": [
+    {
+      "table": "Accounts",
+      "count": 10,
+      "digest": "a9fd14b18947f14f5782da5ca90f6afc"
+    },
+    {
+      "table": "Departments",
+      "count": 2,
+      "digest": "d2dfc021fb142669d4efc6ee2b3f4ca7"
+    },
+    {
+      "table": "DirectorDepartments",
+      "count": 1,
+      "digest": "915c3fb37359691d5ef61c39167415a5"
+    },
+    {
+      "table": "WorkTasks",
+      "count": 1,
+      "digest": "a17d69ab36f426d21dd4c07f387345b6"
+    },
+    {
+      "table": "WorkIntervals",
+      "count": 2,
+      "digest": "b9e02752b59a073782a14769fd38cfa3"
+    },
+    {
+      "table": "WorkReports",
+      "count": 2,
+      "digest": "0b5297c209477467df2d11132877862f"
+    },
+    {
+      "table": "ScaleVersions",
+      "count": 2,
+      "digest": "3997262d3f654aa9f195a8f325dfc424"
+    },
+    {
+      "table": "ScaleOptions",
+      "count": 8,
+      "digest": "b731398f534b95378f5fc76093c979a8"
+    },
+    {
+      "table": "Payments",
+      "count": 1,
+      "digest": "01776f9a64f35e336436bc9c444ec5c2"
+    },
+    {
+      "table": "PaymentRevisions",
+      "count": 2,
+      "digest": "dcef25dc77d4c6a3dac0569b1e56479d"
+    },
+    {
+      "table": "Audit",
+      "count": 17,
+      "digest": "3e02297203c3bff119adec2cbd735594"
+    }
+  ]
+}

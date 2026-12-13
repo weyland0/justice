@@ -1,0 +1,15 @@
+{
+  "executedAt": "2026-12-13T15:43:49.580148+00:00",
+  "passed": 8,
+  "checks": [
+    "flat me contract with roles and UTC expiry",
+    "overflow-safe task pagination",
+    "missing registration fields",
+    "null registration field",
+    "unknown JSON field",
+    "missing mutation version",
+    "null mutation version",
+    "zero mutation version"
+  ],
+  "tlsVerification": true
+}

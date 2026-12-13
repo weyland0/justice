@@ -1,0 +1,176 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="cd55a786-2173-4a54-8457-678ccfa44021" name="@Filipps-MacBook-Air 2026-12-13 18:35:57" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-13T18:35:57.7578650+03:00" queuing="2026-12-13T18:35:57.7578650+03:00" start="2026-12-13T18:35:55.9187380+03:00" finish="2026-12-13T18:36:02.4177930+03:00" />
+  <TestSettings name="default" id="6ae1f885-d1ce-47c3-aa6f-9036636b034a">
+    <Deployment runDeploymentRoot="_Filipps-MacBook-Air_2026-12-13_18_35_57" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="3d837231-19ae-4218-aa33-cc9b1fce5a9c" testId="ee976dd2-0e04-b90b-4f0b-2c2fde6dceee" testName="LastAdminIsProtectedAndVersionsRejectLostAccessUpdates" computerName="Filipps-MacBook-Air" duration="00:00:00.2653728" startTime="2026-12-13T18:35:59.3733030+03:00" endTime="2026-12-13T18:35:59.6418150+03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3d837231-19ae-4218-aa33-cc9b1fce5a9c" />
+    <UnitTestResult executionId="97786afd-fa42-4371-a472-eb74cfc90d26" testId="a425378f-dfc6-f91d-5bea-57a186e6ddf2" testName="ReviewAndAcceptedStatesRejectTimerChanges" computerName="Filipps-MacBook-Air" duration="00:00:00.0007085" startTime="2026-12-13T18:35:58.1383870+03:00" endTime="2026-12-13T18:35:58.1391300+03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="97786afd-fa42-4371-a472-eb74cfc90d26" />
+    <UnitTestResult executionId="81e379a4-f091-4bbd-b183-aaddefe7ce10" testId="e0e0d1f9-d802-9e55-141e-892be89c4ca9" testName="ConcurrentStartsKeepOneOpenIntervalPerEmployee" computerName="Filipps-MacBook-Air" duration="00:00:00.0840576" startTime="2026-12-13T18:36:01.8455010+03:00" endTime="2026-12-13T18:36:01.9296610+03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="81e379a4-f091-4bbd-b183-aaddefe7ce10" />
+    <UnitTestResult executionId="c44631c7-ec67-4335-9a88-c8bd93606682" testId="73c320d7-e717-c08f-2ace-5708698e0ff1" testName="TimerRemainsServerAuthoritativeAndReplaysOriginalResponse" computerName="Filipps-MacBook-Air" duration="00:00:00.2105784" startTime="2026-12-13T18:36:01.6347640+03:00" endTime="2026-12-13T18:36:01.8454460+03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c44631c7-ec67-4335-9a88-c8bd93606682" />
+    <UnitTestResult executionId="da7f1af8-98ee-4016-8d20-091969429d37" testId="a4ea7b12-8651-d49f-b9d0-9142b84c2a4e" testName="ManagerCanCloseOpenIntervalAndAuditPreviousValues" computerName="Filipps-MacBook-Air" duration="00:00:00.1357484" startTime="2026-12-13T18:36:02.2502990+03:00" endTime="2026-12-13T18:36:02.3866580+03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="da7f1af8-98ee-4016-8d20-091969429d37" />
+    <UnitTestResult executionId="064fe82e-686e-4837-8b7c-ebc3c4255b7f" testId="b3bd0c1b-3f9a-d52c-29e9-0e90a4bcac0f" testName="ReworkKeepsItsStatusWhenTimeRestarts" computerName="Filipps-MacBook-Air" duration="00:00:00.0000418" startTime="2026-12-13T18:35:58.1391460+03:00" endTime="2026-12-13T18:35:58.1392130+03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="064fe82e-686e-4837-8b7c-ebc3c4255b7f" />
+    <UnitTestResult executionId="bda98243-8b35-40a5-a54c-ee7b4e34eaa7" testId="5b825456-4a45-afa4-9a97-ba687d4be292" testName="SimultaneousPaymentRequestsWithSameIdCannotCreateTwoDecisions" computerName="Filipps-MacBook-Air" duration="00:00:00.0940265" startTime="2026-12-13T18:35:57.7110190+03:00" endTime="2026-12-13T18:35:57.8051460+03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="bda98243-8b35-40a5-a54c-ee7b4e34eaa7" />
+    <UnitTestResult executionId="d1003e70-539f-4d34-a2d1-76b3ad65540b" testId="1d136733-7e4d-9291-2618-a5a3eb395743" testName="TransferRevokesEmployeeAndBothManagerSessions" computerName="Filipps-MacBook-Air" duration="00:00:00.3859495" startTime="2026-12-13T18:35:59.6420630+03:00" endTime="2026-12-13T18:36:00.0281250+03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d1003e70-539f-4d34-a2d1-76b3ad65540b" />
+    <UnitTestResult executionId="8e3e3ae8-f8c9-4e82-809f-b3e25ecd7f63" testId="bf1d9655-8f28-cd03-803b-6cec391924da" testName="FinishedTimerCanRestartButStaleCommandCannotCloseNewInterval" computerName="Filipps-MacBook-Air" duration="00:00:00.3160736" startTime="2026-12-13T18:35:58.5966850+03:00" endTime="2026-12-13T18:35:58.9128750+03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8e3e3ae8-f8c9-4e82-809f-b3e25ecd7f63" />
+    <UnitTestResult executionId="c49f3a28-c693-4d5b-a1e2-31690bc1e434" testId="58fae73a-e34c-3461-d6b7-17731e5a7f59" testName="ReportsKeepRevisionsAndAcceptanceFreezesTime" computerName="Filipps-MacBook-Air" duration="00:00:00.1847040" startTime="2026-12-13T18:36:01.9297180+03:00" endTime="2026-12-13T18:36:02.1145320+03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c49f3a28-c693-4d5b-a1e2-31690bc1e434" />
+    <UnitTestResult executionId="6ff7654b-9e08-4de2-a02a-75062b828256" testId="043a5c6e-2996-03fd-7abb-cd5e1893ebda" testName="ReturnDoesNotAllowAnEmptyCommentAtTheServiceValidationBoundary" computerName="Filipps-MacBook-Air" duration="00:00:00.0001786" startTime="2026-12-13T18:35:58.1392240+03:00" endTime="2026-12-13T18:35:58.1394230+03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6ff7654b-9e08-4de2-a02a-75062b828256" />
+    <UnitTestResult executionId="158c3627-a15d-41ac-a76f-09d76dd3cdbe" testId="b63a7511-32ab-425e-2035-225c2ab86b5f" testName="ReportLinksMustBeAbsoluteHttpOrHttps" computerName="Filipps-MacBook-Air" duration="00:00:00.0001940" startTime="2026-12-13T18:35:58.1394330+03:00" endTime="2026-12-13T18:35:58.1396450+03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="158c3627-a15d-41ac-a76f-09d76dd3cdbe" />
+    <UnitTestResult executionId="58a3b60b-af9e-4603-8774-8775a4aad370" testId="9ff10fd5-3ee0-714c-d517-fb67be63de0d" testName="IdempotentAssignmentReplaysAndRejectsChangedBody" computerName="Filipps-MacBook-Air" duration="00:00:00.2818926" startTime="2026-12-13T18:36:00.7057030+03:00" endTime="2026-12-13T18:36:00.9877340+03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="58a3b60b-af9e-4603-8774-8775a4aad370" />
+    <UnitTestResult executionId="3fc1c93f-420c-40cd-bc04-02cecb1cb9a6" testId="eee05ecd-e19d-acb3-3ad9-d71c9e23100b" testName="ExactRoundingSumsMillisecondsBeforeDisplay" computerName="Filipps-MacBook-Air" duration="00:00:00.2526608" startTime="2026-12-13T18:36:00.9877860+03:00" endTime="2026-12-13T18:36:01.2405460+03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3fc1c93f-420c-40cd-bc04-02cecb1cb9a6" />
+    <UnitTestResult executionId="f1332701-5658-4b6a-9b60-40d2e7a48f25" testId="37905286-eb49-e51a-9a0e-821659a307dc" testName="IncompleteScaleAndPastApprovalAreRejected" computerName="Filipps-MacBook-Air" duration="00:00:00.2497039" startTime="2026-12-13T18:36:00.4557730+03:00" endTime="2026-12-13T18:36:00.7056270+03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f1332701-5658-4b6a-9b60-40d2e7a48f25" />
+    <UnitTestResult executionId="4db82414-d90a-41ce-9efc-36562c882762" testId="8af228d6-59fa-5b4a-473d-e37043feb49e" testName="FailedAcceptanceLeavesReportAndTaskInReviewAndAllowsRetry" computerName="Filipps-MacBook-Air" duration="00:00:00.1355081" startTime="2026-12-13T18:36:02.1145930+03:00" endTime="2026-12-13T18:36:02.2502080+03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4db82414-d90a-41ce-9efc-36562c882762" />
+    <UnitTestResult executionId="509d7831-63cc-422d-a662-8d94921deb43" testId="7321b4e0-a329-8340-97d7-8aa3e9c463ee" testName="FutureCorrectionIsRejectedAndSnapshotsKeepOriginalIntervals" computerName="Filipps-MacBook-Air" duration="00:00:00.4560928" startTime="2026-12-13T18:35:58.1404330+03:00" endTime="2026-12-13T18:35:58.5966280+03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="509d7831-63cc-422d-a662-8d94921deb43" />
+    <UnitTestResult executionId="171bca2a-1005-44a3-95cd-1903d081ef99" testId="2772e8bf-4554-65cc-2a2d-076213bcb7e1" testName="PausesAreExcludedAndTheFiveSixControlExampleIsExact" computerName="Filipps-MacBook-Air" duration="00:00:00.0004927" startTime="2026-12-13T18:35:58.1377460+03:00" endTime="2026-12-13T18:35:58.1383630+03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="171bca2a-1005-44a3-95cd-1903d081ef99" />
+    <UnitTestResult executionId="23428c04-5171-4b30-bf74-9e577f96fe3d" testId="40297c63-257d-1c53-a332-b90c697c2f3c" testName="ApprovedScalesTakeEffectAtTheirRecordedStart" computerName="Filipps-MacBook-Air" duration="00:00:00.1385963" startTime="2026-12-13T18:35:57.8051980+03:00" endTime="2026-12-13T18:35:57.9439720+03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="23428c04-5171-4b30-bf74-9e577f96fe3d" />
+    <UnitTestResult executionId="56ba91f2-974e-419c-b3b1-a7eb54f7ae7d" testId="e8dd98df-7c28-7765-f83b-399be67009a8" testName="PeriodBoundariesAndPaymentHistoryKeepTheOriginalSnapshot" computerName="Filipps-MacBook-Air" duration="00:00:00.3519082" startTime="2026-12-13T18:35:57.3587160+03:00" endTime="2026-12-13T18:35:57.7107870+03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="56ba91f2-974e-419c-b3b1-a7eb54f7ae7d" />
+    <UnitTestResult executionId="b6cc2746-a827-4362-8f58-6ca2383a88c8" testId="4f7f7195-ed4a-e216-3edb-a7889e896360" testName="AssignValidatesTextAndEmployeeScope" computerName="Filipps-MacBook-Air" duration="00:00:00.1439028" startTime="2026-12-13T18:36:01.4906080+03:00" endTime="2026-12-13T18:36:01.6347030+03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b6cc2746-a827-4362-8f58-6ca2383a88c8" />
+    <UnitTestResult executionId="6d5b4937-072f-420e-9b8a-e4444532539b" testId="2b20ea2e-465b-1b23-2cc4-d0032deaecf5" testName="AThirdAttributeIsStoredWithoutCollidingWithDemoPairs" computerName="Filipps-MacBook-Air" duration="00:00:00.2498455" startTime="2026-12-13T18:36:01.2406010+03:00" endTime="2026-12-13T18:36:01.4905520+03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6d5b4937-072f-420e-9b8a-e4444532539b" />
+    <UnitTestResult executionId="cc7f599b-798b-4564-ae0f-0d2d907c9247" testId="ee9f78d8-72a4-b6a0-8289-84f71e590be5" testName="RegistrationAndBlockingRevokeAnExistingApiSession" computerName="Filipps-MacBook-Air" duration="00:00:01.0887164" startTime="2026-12-13T18:35:56.2539010+03:00" endTime="2026-12-13T18:35:57.3562770+03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="cc7f599b-798b-4564-ae0f-0d2d907c9247" />
+    <UnitTestResult executionId="1467d9cb-3c2c-4c28-891c-fd5830dd7be0" testId="4cf91174-8c80-f583-b9d7-900b2389d55d" testName="CreatedCombinedRoleAccountMustChangeTemporaryPassword" computerName="Filipps-MacBook-Air" duration="00:00:00.4274090" startTime="2026-12-13T18:36:00.0281850+03:00" endTime="2026-12-13T18:36:00.4557090+03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="1467d9cb-3c2c-4c28-891c-fd5830dd7be0" />
+    <UnitTestResult executionId="3866baf4-a24b-426f-8ba5-f5f1696ce819" testId="13df727d-caa2-87df-26b5-3494aef13bd4" testName="ExistingUsersTasksReportsAndAmountsSurviveUpgrade" computerName="Filipps-MacBook-Air" duration="00:00:00.1935050" startTime="2026-12-13T18:35:57.9440250+03:00" endTime="2026-12-13T18:35:58.1377030+03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3866baf4-a24b-426f-8ba5-f5f1696ce819" />
+    <UnitTestResult executionId="dcbe8bb6-5005-42dc-a159-c4867a9f978f" testId="0ed6e0f4-c8c3-3f1b-4ee5-9cf2652d116a" testName="PaymentRejectsStaleStatisticsAndOverlappingPeriods" computerName="Filipps-MacBook-Air" duration="00:00:00.4601497" startTime="2026-12-13T18:35:58.9129800+03:00" endTime="2026-12-13T18:35:59.3732370+03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="dcbe8bb6-5005-42dc-a159-c4867a9f978f" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="ReturnDoesNotAllowAnEmptyCommentAtTheServiceValidationBoundary" storage="/users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/justice.tests/bin/release/net10.0/justice.tests.dll" id="043a5c6e-2996-03fd-7abb-cd5e1893ebda">
+      <Execution id="6ff7654b-9e08-4de2-a02a-75062b828256" />
+      <TestMethod codeBase="/Users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/Justice.Tests/bin/Release/net10.0/Justice.Tests.dll" adapterTypeName="executor://mstestadapter/v2" className="Justice.Tests.PureRulesTests" name="ReturnDoesNotAllowAnEmptyCommentAtTheServiceValidationBoundary" />
+    </UnitTest>
+    <UnitTest name="ReworkKeepsItsStatusWhenTimeRestarts" storage="/users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/justice.tests/bin/release/net10.0/justice.tests.dll" id="b3bd0c1b-3f9a-d52c-29e9-0e90a4bcac0f">
+      <Execution id="064fe82e-686e-4837-8b7c-ebc3c4255b7f" />
+      <TestMethod codeBase="/Users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/Justice.Tests/bin/Release/net10.0/Justice.Tests.dll" adapterTypeName="executor://mstestadapter/v2" className="Justice.Tests.PureRulesTests" name="ReworkKeepsItsStatusWhenTimeRestarts" />
+    </UnitTest>
+    <UnitTest name="ReviewAndAcceptedStatesRejectTimerChanges" storage="/users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/justice.tests/bin/release/net10.0/justice.tests.dll" id="a425378f-dfc6-f91d-5bea-57a186e6ddf2">
+      <Execution id="97786afd-fa42-4371-a472-eb74cfc90d26" />
+      <TestMethod codeBase="/Users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/Justice.Tests/bin/Release/net10.0/Justice.Tests.dll" adapterTypeName="executor://mstestadapter/v2" className="Justice.Tests.PureRulesTests" name="ReviewAndAcceptedStatesRejectTimerChanges" />
+    </UnitTest>
+    <UnitTest name="IdempotentAssignmentReplaysAndRejectsChangedBody" storage="/users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/justice.tests/bin/release/net10.0/justice.tests.dll" id="9ff10fd5-3ee0-714c-d517-fb67be63de0d">
+      <Execution id="58a3b60b-af9e-4603-8774-8775a4aad370" />
+      <TestMethod codeBase="/Users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/Justice.Tests/bin/Release/net10.0/Justice.Tests.dll" adapterTypeName="executor://mstestadapter/v2" className="Justice.Tests.SpecificationIntegrationTests" name="IdempotentAssignmentReplaysAndRejectsChangedBody" />
+    </UnitTest>
+    <UnitTest name="IncompleteScaleAndPastApprovalAreRejected" storage="/users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/justice.tests/bin/release/net10.0/justice.tests.dll" id="37905286-eb49-e51a-9a0e-821659a307dc">
+      <Execution id="f1332701-5658-4b6a-9b60-40d2e7a48f25" />
+      <TestMethod codeBase="/Users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/Justice.Tests/bin/Release/net10.0/Justice.Tests.dll" adapterTypeName="executor://mstestadapter/v2" className="Justice.Tests.SpecificationIntegrationTests" name="IncompleteScaleAndPastApprovalAreRejected" />
+    </UnitTest>
+    <UnitTest name="RegistrationAndBlockingRevokeAnExistingApiSession" storage="/users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/justice.tests/bin/release/net10.0/justice.tests.dll" id="ee9f78d8-72a4-b6a0-8289-84f71e590be5">
+      <Execution id="cc7f599b-798b-4564-ae0f-0d2d907c9247" />
+      <TestMethod codeBase="/Users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/Justice.Tests/bin/Release/net10.0/Justice.Tests.dll" adapterTypeName="executor://mstestadapter/v2" className="Justice.Tests.ManagementIntegrationTests" name="RegistrationAndBlockingRevokeAnExistingApiSession" />
+    </UnitTest>
+    <UnitTest name="FailedAcceptanceLeavesReportAndTaskInReviewAndAllowsRetry" storage="/users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/justice.tests/bin/release/net10.0/justice.tests.dll" id="8af228d6-59fa-5b4a-473d-e37043feb49e">
+      <Execution id="4db82414-d90a-41ce-9efc-36562c882762" />
+      <TestMethod codeBase="/Users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/Justice.Tests/bin/Release/net10.0/Justice.Tests.dll" adapterTypeName="executor://mstestadapter/v2" className="Justice.Tests.WorkflowIntegrationTests" name="FailedAcceptanceLeavesReportAndTaskInReviewAndAllowsRetry" />
+    </UnitTest>
+    <UnitTest name="LastAdminIsProtectedAndVersionsRejectLostAccessUpdates" storage="/users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/justice.tests/bin/release/net10.0/justice.tests.dll" id="ee976dd2-0e04-b90b-4f0b-2c2fde6dceee">
+      <Execution id="3d837231-19ae-4218-aa33-cc9b1fce5a9c" />
+      <TestMethod codeBase="/Users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/Justice.Tests/bin/Release/net10.0/Justice.Tests.dll" adapterTypeName="executor://mstestadapter/v2" className="Justice.Tests.SpecificationIntegrationTests" name="LastAdminIsProtectedAndVersionsRejectLostAccessUpdates" />
+    </UnitTest>
+    <UnitTest name="PaymentRejectsStaleStatisticsAndOverlappingPeriods" storage="/users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/justice.tests/bin/release/net10.0/justice.tests.dll" id="0ed6e0f4-c8c3-3f1b-4ee5-9cf2652d116a">
+      <Execution id="dcbe8bb6-5005-42dc-a159-c4867a9f978f" />
+      <TestMethod codeBase="/Users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/Justice.Tests/bin/Release/net10.0/Justice.Tests.dll" adapterTypeName="executor://mstestadapter/v2" className="Justice.Tests.SpecificationIntegrationTests" name="PaymentRejectsStaleStatisticsAndOverlappingPeriods" />
+    </UnitTest>
+    <UnitTest name="ExactRoundingSumsMillisecondsBeforeDisplay" storage="/users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/justice.tests/bin/release/net10.0/justice.tests.dll" id="eee05ecd-e19d-acb3-3ad9-d71c9e23100b">
+      <Execution id="3fc1c93f-420c-40cd-bc04-02cecb1cb9a6" />
+      <TestMethod codeBase="/Users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/Justice.Tests/bin/Release/net10.0/Justice.Tests.dll" adapterTypeName="executor://mstestadapter/v2" className="Justice.Tests.SpecificationIntegrationTests" name="ExactRoundingSumsMillisecondsBeforeDisplay" />
+    </UnitTest>
+    <UnitTest name="ApprovedScalesTakeEffectAtTheirRecordedStart" storage="/users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/justice.tests/bin/release/net10.0/justice.tests.dll" id="40297c63-257d-1c53-a332-b90c697c2f3c">
+      <Execution id="23428c04-5171-4b30-bf74-9e577f96fe3d" />
+      <TestMethod codeBase="/Users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/Justice.Tests/bin/Release/net10.0/Justice.Tests.dll" adapterTypeName="executor://mstestadapter/v2" className="Justice.Tests.ManagementIntegrationTests" name="ApprovedScalesTakeEffectAtTheirRecordedStart" />
+    </UnitTest>
+    <UnitTest name="AssignValidatesTextAndEmployeeScope" storage="/users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/justice.tests/bin/release/net10.0/justice.tests.dll" id="4f7f7195-ed4a-e216-3edb-a7889e896360">
+      <Execution id="b6cc2746-a827-4362-8f58-6ca2383a88c8" />
+      <TestMethod codeBase="/Users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/Justice.Tests/bin/Release/net10.0/Justice.Tests.dll" adapterTypeName="executor://mstestadapter/v2" className="Justice.Tests.WorkflowIntegrationTests" name="AssignValidatesTextAndEmployeeScope" />
+    </UnitTest>
+    <UnitTest name="ReportLinksMustBeAbsoluteHttpOrHttps" storage="/users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/justice.tests/bin/release/net10.0/justice.tests.dll" id="b63a7511-32ab-425e-2035-225c2ab86b5f">
+      <Execution id="158c3627-a15d-41ac-a76f-09d76dd3cdbe" />
+      <TestMethod codeBase="/Users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/Justice.Tests/bin/Release/net10.0/Justice.Tests.dll" adapterTypeName="executor://mstestadapter/v2" className="Justice.Tests.PureRulesTests" name="ReportLinksMustBeAbsoluteHttpOrHttps" />
+    </UnitTest>
+    <UnitTest name="TimerRemainsServerAuthoritativeAndReplaysOriginalResponse" storage="/users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/justice.tests/bin/release/net10.0/justice.tests.dll" id="73c320d7-e717-c08f-2ace-5708698e0ff1">
+      <Execution id="c44631c7-ec67-4335-9a88-c8bd93606682" />
+      <TestMethod codeBase="/Users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/Justice.Tests/bin/Release/net10.0/Justice.Tests.dll" adapterTypeName="executor://mstestadapter/v2" className="Justice.Tests.WorkflowIntegrationTests" name="TimerRemainsServerAuthoritativeAndReplaysOriginalResponse" />
+    </UnitTest>
+    <UnitTest name="TransferRevokesEmployeeAndBothManagerSessions" storage="/users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/justice.tests/bin/release/net10.0/justice.tests.dll" id="1d136733-7e4d-9291-2618-a5a3eb395743">
+      <Execution id="d1003e70-539f-4d34-a2d1-76b3ad65540b" />
+      <TestMethod codeBase="/Users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/Justice.Tests/bin/Release/net10.0/Justice.Tests.dll" adapterTypeName="executor://mstestadapter/v2" className="Justice.Tests.SpecificationIntegrationTests" name="TransferRevokesEmployeeAndBothManagerSessions" />
+    </UnitTest>
+    <UnitTest name="ManagerCanCloseOpenIntervalAndAuditPreviousValues" storage="/users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/justice.tests/bin/release/net10.0/justice.tests.dll" id="a4ea7b12-8651-d49f-b9d0-9142b84c2a4e">
+      <Execution id="da7f1af8-98ee-4016-8d20-091969429d37" />
+      <TestMethod codeBase="/Users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/Justice.Tests/bin/Release/net10.0/Justice.Tests.dll" adapterTypeName="executor://mstestadapter/v2" className="Justice.Tests.WorkflowIntegrationTests" name="ManagerCanCloseOpenIntervalAndAuditPreviousValues" />
+    </UnitTest>
+    <UnitTest name="ConcurrentStartsKeepOneOpenIntervalPerEmployee" storage="/users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/justice.tests/bin/release/net10.0/justice.tests.dll" id="e0e0d1f9-d802-9e55-141e-892be89c4ca9">
+      <Execution id="81e379a4-f091-4bbd-b183-aaddefe7ce10" />
+      <TestMethod codeBase="/Users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/Justice.Tests/bin/Release/net10.0/Justice.Tests.dll" adapterTypeName="executor://mstestadapter/v2" className="Justice.Tests.WorkflowIntegrationTests" name="ConcurrentStartsKeepOneOpenIntervalPerEmployee" />
+    </UnitTest>
+    <UnitTest name="CreatedCombinedRoleAccountMustChangeTemporaryPassword" storage="/users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/justice.tests/bin/release/net10.0/justice.tests.dll" id="4cf91174-8c80-f583-b9d7-900b2389d55d">
+      <Execution id="1467d9cb-3c2c-4c28-891c-fd5830dd7be0" />
+      <TestMethod codeBase="/Users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/Justice.Tests/bin/Release/net10.0/Justice.Tests.dll" adapterTypeName="executor://mstestadapter/v2" className="Justice.Tests.SpecificationIntegrationTests" name="CreatedCombinedRoleAccountMustChangeTemporaryPassword" />
+    </UnitTest>
+    <UnitTest name="PeriodBoundariesAndPaymentHistoryKeepTheOriginalSnapshot" storage="/users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/justice.tests/bin/release/net10.0/justice.tests.dll" id="e8dd98df-7c28-7765-f83b-399be67009a8">
+      <Execution id="56ba91f2-974e-419c-b3b1-a7eb54f7ae7d" />
+      <TestMethod codeBase="/Users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/Justice.Tests/bin/Release/net10.0/Justice.Tests.dll" adapterTypeName="executor://mstestadapter/v2" className="Justice.Tests.ManagementIntegrationTests" name="PeriodBoundariesAndPaymentHistoryKeepTheOriginalSnapshot" />
+    </UnitTest>
+    <UnitTest name="PausesAreExcludedAndTheFiveSixControlExampleIsExact" storage="/users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/justice.tests/bin/release/net10.0/justice.tests.dll" id="2772e8bf-4554-65cc-2a2d-076213bcb7e1">
+      <Execution id="171bca2a-1005-44a3-95cd-1903d081ef99" />
+      <TestMethod codeBase="/Users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/Justice.Tests/bin/Release/net10.0/Justice.Tests.dll" adapterTypeName="executor://mstestadapter/v2" className="Justice.Tests.PureRulesTests" name="PausesAreExcludedAndTheFiveSixControlExampleIsExact" />
+    </UnitTest>
+    <UnitTest name="SimultaneousPaymentRequestsWithSameIdCannotCreateTwoDecisions" storage="/users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/justice.tests/bin/release/net10.0/justice.tests.dll" id="5b825456-4a45-afa4-9a97-ba687d4be292">
+      <Execution id="bda98243-8b35-40a5-a54c-ee7b4e34eaa7" />
+      <TestMethod codeBase="/Users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/Justice.Tests/bin/Release/net10.0/Justice.Tests.dll" adapterTypeName="executor://mstestadapter/v2" className="Justice.Tests.ManagementIntegrationTests" name="SimultaneousPaymentRequestsWithSameIdCannotCreateTwoDecisions" />
+    </UnitTest>
+    <UnitTest name="ExistingUsersTasksReportsAndAmountsSurviveUpgrade" storage="/users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/justice.tests/bin/release/net10.0/justice.tests.dll" id="13df727d-caa2-87df-26b5-3494aef13bd4">
+      <Execution id="3866baf4-a24b-426f-8ba5-f5f1696ce819" />
+      <TestMethod codeBase="/Users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/Justice.Tests/bin/Release/net10.0/Justice.Tests.dll" adapterTypeName="executor://mstestadapter/v2" className="Justice.Tests.MigrationIntegrationTests" name="ExistingUsersTasksReportsAndAmountsSurviveUpgrade" />
+    </UnitTest>
+    <UnitTest name="AThirdAttributeIsStoredWithoutCollidingWithDemoPairs" storage="/users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/justice.tests/bin/release/net10.0/justice.tests.dll" id="2b20ea2e-465b-1b23-2cc4-d0032deaecf5">
+      <Execution id="6d5b4937-072f-420e-9b8a-e4444532539b" />
+      <TestMethod codeBase="/Users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/Justice.Tests/bin/Release/net10.0/Justice.Tests.dll" adapterTypeName="executor://mstestadapter/v2" className="Justice.Tests.SpecificationIntegrationTests" name="AThirdAttributeIsStoredWithoutCollidingWithDemoPairs" />
+    </UnitTest>
+    <UnitTest name="ReportsKeepRevisionsAndAcceptanceFreezesTime" storage="/users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/justice.tests/bin/release/net10.0/justice.tests.dll" id="58fae73a-e34c-3461-d6b7-17731e5a7f59">
+      <Execution id="c49f3a28-c693-4d5b-a1e2-31690bc1e434" />
+      <TestMethod codeBase="/Users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/Justice.Tests/bin/Release/net10.0/Justice.Tests.dll" adapterTypeName="executor://mstestadapter/v2" className="Justice.Tests.WorkflowIntegrationTests" name="ReportsKeepRevisionsAndAcceptanceFreezesTime" />
+    </UnitTest>
+    <UnitTest name="FinishedTimerCanRestartButStaleCommandCannotCloseNewInterval" storage="/users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/justice.tests/bin/release/net10.0/justice.tests.dll" id="bf1d9655-8f28-cd03-803b-6cec391924da">
+      <Execution id="8e3e3ae8-f8c9-4e82-809f-b3e25ecd7f63" />
+      <TestMethod codeBase="/Users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/Justice.Tests/bin/Release/net10.0/Justice.Tests.dll" adapterTypeName="executor://mstestadapter/v2" className="Justice.Tests.SpecificationIntegrationTests" name="FinishedTimerCanRestartButStaleCommandCannotCloseNewInterval" />
+    </UnitTest>
+    <UnitTest name="FutureCorrectionIsRejectedAndSnapshotsKeepOriginalIntervals" storage="/users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/justice.tests/bin/release/net10.0/justice.tests.dll" id="7321b4e0-a329-8340-97d7-8aa3e9c463ee">
+      <Execution id="509d7831-63cc-422d-a662-8d94921deb43" />
+      <TestMethod codeBase="/Users/weyland/.codex/worktrees/justice-spec-alignment/justice/tests/Justice.Tests/bin/Release/net10.0/Justice.Tests.dll" adapterTypeName="executor://mstestadapter/v2" className="Justice.Tests.SpecificationIntegrationTests" name="FutureCorrectionIsRejectedAndSnapshotsKeepOriginalIntervals" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="ee976dd2-0e04-b90b-4f0b-2c2fde6dceee" executionId="3d837231-19ae-4218-aa33-cc9b1fce5a9c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a425378f-dfc6-f91d-5bea-57a186e6ddf2" executionId="97786afd-fa42-4371-a472-eb74cfc90d26" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e0e0d1f9-d802-9e55-141e-892be89c4ca9" executionId="81e379a4-f091-4bbd-b183-aaddefe7ce10" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="73c320d7-e717-c08f-2ace-5708698e0ff1" executionId="c44631c7-ec67-4335-9a88-c8bd93606682" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a4ea7b12-8651-d49f-b9d0-9142b84c2a4e" executionId="da7f1af8-98ee-4016-8d20-091969429d37" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b3bd0c1b-3f9a-d52c-29e9-0e90a4bcac0f" executionId="064fe82e-686e-4837-8b7c-ebc3c4255b7f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5b825456-4a45-afa4-9a97-ba687d4be292" executionId="bda98243-8b35-40a5-a54c-ee7b4e34eaa7" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1d136733-7e4d-9291-2618-a5a3eb395743" executionId="d1003e70-539f-4d34-a2d1-76b3ad65540b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="bf1d9655-8f28-cd03-803b-6cec391924da" executionId="8e3e3ae8-f8c9-4e82-809f-b3e25ecd7f63" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="58fae73a-e34c-3461-d6b7-17731e5a7f59" executionId="c49f3a28-c693-4d5b-a1e2-31690bc1e434" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="043a5c6e-2996-03fd-7abb-cd5e1893ebda" executionId="6ff7654b-9e08-4de2-a02a-75062b828256" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b63a7511-32ab-425e-2035-225c2ab86b5f" executionId="158c3627-a15d-41ac-a76f-09d76dd3cdbe" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9ff10fd5-3ee0-714c-d517-fb67be63de0d" executionId="58a3b60b-af9e-4603-8774-8775a4aad370" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="eee05ecd-e19d-acb3-3ad9-d71c9e23100b" executionId="3fc1c93f-420c-40cd-bc04-02cecb1cb9a6" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="37905286-eb49-e51a-9a0e-821659a307dc" executionId="f1332701-5658-4b6a-9b60-40d2e7a48f25" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8af228d6-59fa-5b4a-473d-e37043feb49e" executionId="4db82414-d90a-41ce-9efc-36562c882762" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7321b4e0-a329-8340-97d7-8aa3e9c463ee" executionId="509d7831-63cc-422d-a662-8d94921deb43" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2772e8bf-4554-65cc-2a2d-076213bcb7e1" executionId="171bca2a-1005-44a3-95cd-1903d081ef99" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="40297c63-257d-1c53-a332-b90c697c2f3c" executionId="23428c04-5171-4b30-bf74-9e577f96fe3d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e8dd98df-7c28-7765-f83b-399be67009a8" executionId="56ba91f2-974e-419c-b3b1-a7eb54f7ae7d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4f7f7195-ed4a-e216-3edb-a7889e896360" executionId="b6cc2746-a827-4362-8f58-6ca2383a88c8" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2b20ea2e-465b-1b23-2cc4-d0032deaecf5" executionId="6d5b4937-072f-420e-9b8a-e4444532539b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ee9f78d8-72a4-b6a0-8289-84f71e590be5" executionId="cc7f599b-798b-4564-ae0f-0d2d907c9247" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4cf91174-8c80-f583-b9d7-900b2389d55d" executionId="1467d9cb-3c2c-4c28-891c-fd5830dd7be0" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="13df727d-caa2-87df-26b5-3494aef13bd4" executionId="3866baf4-a24b-426f-8ba5-f5f1696ce819" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0ed6e0f4-c8c3-3f1b-4ee5-9cf2652d116a" executionId="dcbe8bb6-5005-42dc-a159-c4867a9f978f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Список результатов" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="Все загруженные результаты" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="26" executed="26" passed="26" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+  </ResultSummary>
+</TestRun>

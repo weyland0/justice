@@ -1,0 +1,33 @@
+{
+  "executedAt": "2026-12-13T15:35:49.667070+00:00",
+  "users": {
+    "executors": 40,
+    "managers": 5,
+    "heads": 5
+  },
+  "tasks": 10000,
+  "warmup": {
+    "durationSeconds": 26.778776832856238,
+    "rounds": 2,
+    "ordinaryCount": 711,
+    "statisticsCount": 80,
+    "ordinaryP95Ms": 650.5927499383688,
+    "statisticsP95Ms": 662.2545002028346,
+    "errors": [
+      "URLError: <urlopen error [SSL: UNEXPECTED_MESSAGE] unexpected message (_ssl.c:1011)>"
+    ]
+  },
+  "measurement": {
+    "errors": [
+      "Warmup failed"
+    ]
+  },
+  "checks": {
+    "ordinary_p95": false,
+    "statistics_p95": false,
+    "no_errors": false,
+    "full_duration": true,
+    "required_think_time": true
+  },
+  "status": "preliminary_or_failed"
+}
