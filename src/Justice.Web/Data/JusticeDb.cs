@@ -10,6 +10,8 @@ public sealed class JusticeDb(DbContextOptions<JusticeDb> options) : DbContext(o
     public DbSet<AuditEntry> Audit => Set<AuditEntry>();
     public DbSet<RequestReceipt> RequestReceipts => Set<RequestReceipt>();
 
-    protected override void OnModelCreating(ModelBuilder builder) =>
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
         builder.ApplyConfigurationsFromAssembly(typeof(JusticeDb).Assembly);
+    }
 }

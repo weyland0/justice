@@ -6,3 +6,14 @@ indent_size = 4
 csharp_new_line_before_open_brace = all
 csharp_preserve_single_line_statements = false
 csharp_preserve_single_line_blocks = false
+
+insert_final_newline = true
+end_of_line = lf
+csharp_style_prefer_braces = true:warning
+csharp_style_expression_bodied_methods = false:suggestion
+dotnet_sort_system_directives_first = true
+dotnet_separate_import_directive_groups = false
+dotnet_diagnostic.IDE0005.severity = warning
+
+[**/Migrations/*.cs]
+generated_code = true

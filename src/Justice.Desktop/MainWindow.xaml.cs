@@ -9,13 +9,15 @@ public partial class MainWindow : Window
 {
     private readonly MainViewModel model;
     private readonly DispatcherTimer timer;
-
     public MainWindow(MainViewModel model)
     {
         this.model = model;
         InitializeComponent();
         DataContext = model;
-        timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
+        timer = new DispatcherTimer(DispatcherPriority.Background)
+        {
+            Interval = TimeSpan.FromSeconds(1)
+        };
         timer.Tick += (_, _) => model.RefreshTimerDisplay();
         timer.Start();
     }
@@ -55,6 +57,7 @@ public partial class MainWindow : Window
         ChangedConfirmation.Clear();
         await model.ChangePasswordAsync(old, next, confirm);
     }
+
     protected override void OnClosed(EventArgs e)
     {
         timer.Stop();

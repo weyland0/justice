@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Justice.Contracts;
+using Justice.Web.Application.Abstractions;
 using Justice.Web.Data;
-using Justice.Web.Services;
 using Justice.Web.Workflow;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -338,7 +338,7 @@ public sealed class WorkflowIntegrationTests
     private async Task<T> Call<T>(Func<IWorkflow, Task<T>> action)
     {
         await using var db = new JusticeDb(options);
-        return await action(new WorkflowService(db, new TestAccess(db), new TestScale(), clock));
+        return await action(TestServices.Workflow(db, new TestAccess(db), new TestScale(), clock));
     }
 
     private static async Task<JusticeException> Denied(int statusCode, Func<Task> action)

@@ -5,7 +5,12 @@ using Microsoft.AspNetCore.Mvc;
 namespace Justice.Web.Pages.Manager;
 
 [Authorize(Roles = nameof(UserRole.Manager))]
-public sealed class StatisticsModel(IAccounts accounts, IManagement management, IConfiguration configuration, Justice.Web.Api.Mutations mutations) : JusticePage
+public sealed class StatisticsModel(
+    IAccounts accounts,
+    IStatistics statistics,
+    IPayments payments,
+    IConfiguration configuration,
+    Justice.Web.Application.Common.MutationExecutor mutations) : JusticePage
 {
     [BindProperty(SupportsGet = true)]
     public DateOnly? From
@@ -27,7 +32,6 @@ public sealed class StatisticsModel(IAccounts accounts, IManagement management, 
 
     [BindProperty]
     public PaymentForm Input { get; set; } = new();
-
     public CompanyClock Clock { get; } = new(configuration);
     public IReadOnlyList<UserDto> Employees { get; private set; } = [];
     public StatisticsDto? Summary
@@ -57,26 +61,49 @@ public sealed class StatisticsModel(IAccounts accounts, IManagement management, 
     public async Task<IActionResult> OnPostSaveAsync(CancellationToken cancellationToken)
     {
         if (EmployeeId is null || From is null || To is null || Input.Salary is null)
+        {
             ModelState.AddModelError(string.Empty, "Выберите исполнителя, даты и укажите сумму зарплаты.");
+        }
+
         if (string.IsNullOrWhiteSpace(Input.Reason))
+        {
             ModelState.AddModelError("Input.Reason", "Укажите обоснование.");
+        }
 
         if (ModelState.IsValid)
         {
             try
             {
-                await mutations.RunAsync(Actor, Input.RequestId, "web.payments.save", new
-                {
+                await mutations.RunAsync(
+                    Actor,
+                    Input.RequestId,
+                    "web.payments.save",
+                    new
+                    {
+                        EmployeeId,
+                        From,
+                        To,
+                        Input
+                    },
+                    UserRole.Manager,
+                    "employee",
                     EmployeeId,
-                    From,
-                    To,
-                    Input
-                }, UserRole.Manager, "employee", EmployeeId, () => management.SavePaymentAsync(Actor, new SavePaymentRequest(
-                    EmployeeId!.Value, From!.Value, To!.Value, Input.Salary!.Value, Input.Bonus,
-                    Input.Reason, Input.Version, Input.RequestId)
-                {
-                    StatisticsRevision = Input.StatisticsRevision
-                }, cancellationToken), ct: cancellationToken);
+                    () => payments.SavePaymentAsync(
+                        Actor,
+                        new SavePaymentRequest(
+                            EmployeeId!.Value,
+                            From!.Value,
+                            To!.Value,
+                            Input.Salary!.Value,
+                            Input.Bonus,
+                            Input.Reason,
+                            Input.Version,
+                            Input.RequestId)
+                        {
+                            StatisticsRevision = Input.StatisticsRevision
+                        },
+                        cancellationToken),
+                    cancellationToken: cancellationToken);
                 Notice("Решение по оплате сохранено.");
                 return RedirectToPage(new
                 {
@@ -100,15 +127,13 @@ public sealed class StatisticsModel(IAccounts accounts, IManagement management, 
         var monthStart = new DateOnly(Clock.Today.Year, Clock.Today.Month, 1);
         From ??= monthStart;
         To ??= monthStart.AddMonths(1);
-
         try
         {
             Employees = await accounts.ListEmployeesAsync(Actor, cancellationToken);
             var period = new PeriodQuery(From.Value, To.Value, EmployeeId);
-            Summary = await management.StatisticsAsync(Actor, period, cancellationToken);
-            Payments = await management.ListPaymentsAsync(Actor, period, cancellationToken);
-            CurrentPayment = Payments.SingleOrDefault(payment => payment.EmployeeId == EmployeeId &&
-                payment.From == From && payment.To == To);
+            Summary = await statistics.StatisticsAsync(Actor, period, cancellationToken);
+            Payments = await payments.ListPaymentsAsync(Actor, period, cancellationToken);
+            CurrentPayment = Payments.SingleOrDefault(payment => payment.EmployeeId == EmployeeId && payment.From == From && payment.To == To);
         }
         catch (JusticeException exception)
         {

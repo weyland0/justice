@@ -7,7 +7,12 @@ internal interface IWorkTaskState
 {
     WorkStatus Track(TimerState timer, TimerAction action);
     WorkStatus Submit(WorkTask task);
-    WorkReport Review(WorkTask task, Account manager, ReviewReportRequest input, string? comment, DateTimeOffset now);
+    WorkReport Review(
+        WorkTask task,
+        Account manager,
+        ReviewReportRequest input,
+        string? comment,
+        DateTimeOffset now);
     void CheckCanCorrect();
 }
 
@@ -18,16 +23,18 @@ internal abstract class WorkTaskState : IWorkTaskState
     private static readonly IWorkTaskState InReview = new InReviewState();
     private static readonly IWorkTaskState ChangesRequested = new ChangesRequestedState();
     private static readonly IWorkTaskState Accepted = new AcceptedState();
-
-    public static IWorkTaskState For(WorkStatus status) => status switch
+    public static IWorkTaskState For(WorkStatus status)
     {
-        WorkStatus.Assigned => Assigned,
-        WorkStatus.InProgress => InProgress,
-        WorkStatus.InReview => InReview,
-        WorkStatus.ChangesRequested => ChangesRequested,
-        WorkStatus.Accepted => Accepted,
-        _ => throw new ArgumentOutOfRangeException(nameof(status), status, "Неизвестный статус задачи.")
-    };
+        return status switch
+        {
+            WorkStatus.Assigned => Assigned,
+            WorkStatus.InProgress => InProgress,
+            WorkStatus.InReview => InReview,
+            WorkStatus.ChangesRequested => ChangesRequested,
+            WorkStatus.Accepted => Accepted,
+            _ => throw new ArgumentOutOfRangeException(nameof(status), status, "Неизвестный статус задачи.")
+        };
+    }
 
     public WorkStatus Track(TimerState timer, TimerAction action)
     {
@@ -35,50 +42,74 @@ internal abstract class WorkTaskState : IWorkTaskState
         return TrackAllowed();
     }
 
-    protected virtual WorkStatus TrackAllowed() =>
+    protected virtual WorkStatus TrackAllowed()
+    {
         throw WorkflowRules.Conflict("timer_state", "Команда недоступна в текущем состоянии задачи.");
+    }
 
-    public virtual WorkStatus Submit(WorkTask task) => throw ReportUnavailable();
+    public virtual WorkStatus Submit(WorkTask task)
+    {
+        throw ReportUnavailable();
+    }
 
-    public virtual WorkReport Review(WorkTask task, Account manager, ReviewReportRequest input, string? comment,
-        DateTimeOffset now) => throw ReviewUnavailable();
+    public virtual WorkReport Review(
+        WorkTask task,
+        Account manager,
+        ReviewReportRequest input,
+        string? comment,
+        DateTimeOffset now)
+    {
+        throw ReviewUnavailable();
+    }
 
     public virtual void CheckCanCorrect()
     {
     }
 
-    protected static JusticeException ReportUnavailable() =>
-        WorkflowRules.Conflict("report_state", "Завершите открытый интервал перед отправкой отчёта.");
+    protected static JusticeException ReportUnavailable()
+    {
+        return WorkflowRules.Conflict("report_state", "Завершите открытый интервал перед отправкой отчёта.");
+    }
 
-    protected static JusticeException ReviewUnavailable() =>
-        WorkflowRules.Conflict("review_state", "Текущая версия отчёта недоступна для проверки.");
+    protected static JusticeException ReviewUnavailable()
+    {
+        return WorkflowRules.Conflict("review_state", "Текущая версия отчёта недоступна для проверки.");
+    }
 
     private sealed class AssignedState : WorkTaskState
     {
-        protected override WorkStatus TrackAllowed() => WorkStatus.InProgress;
+        protected override WorkStatus TrackAllowed()
+        {
+            return WorkStatus.InProgress;
+        }
     }
 
     private abstract class WorkingState(WorkStatus status) : WorkTaskState
     {
-        protected override WorkStatus TrackAllowed() => status;
+        protected override WorkStatus TrackAllowed()
+        {
+            return status;
+        }
 
-        public override WorkStatus Submit(WorkTask task) => task.Intervals.Any(interval => interval.End is null)
-            ? throw ReportUnavailable()
-            : WorkStatus.InReview;
+        public override WorkStatus Submit(WorkTask task)
+        {
+            return task.Intervals.Any(interval => interval.End is null) ? throw ReportUnavailable() : WorkStatus.InReview;
+        }
     }
 
     private sealed class InProgressState() : WorkingState(WorkStatus.InProgress);
-
     private sealed class ChangesRequestedState() : WorkingState(WorkStatus.ChangesRequested);
-
     private sealed class InReviewState : WorkTaskState
     {
-        public override WorkReport Review(WorkTask task, Account manager, ReviewReportRequest input, string? comment,
+        public override WorkReport Review(
+            WorkTask task,
+            Account manager,
+            ReviewReportRequest input,
+            string? comment,
             DateTimeOffset now)
         {
             var report = task.Reports.MaxBy(report => report.Revision);
-            if (report is null || report.Id != input.ReportId || report.Decision.HasValue
-                || task.Intervals.Any(interval => interval.End == null))
+            if (report is null || report.Id != input.ReportId || report.Decision.HasValue || task.Intervals.Any(interval => interval.End == null))
             {
                 throw ReviewUnavailable();
             }
@@ -106,13 +137,16 @@ internal abstract class WorkTaskState : IWorkTaskState
                 task.Status = WorkStatus.ChangesRequested;
                 task.TimerState = TimerState.Idle;
             }
+
             return report;
         }
     }
 
     private sealed class AcceptedState : WorkTaskState
     {
-        public override void CheckCanCorrect() =>
+        public override void CheckCanCorrect()
+        {
             throw WorkflowRules.Conflict("accepted_task", "Трудозатраты принятой задачи зафиксированы.");
+        }
     }
 }

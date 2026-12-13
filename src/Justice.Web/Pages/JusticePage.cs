@@ -1,6 +1,6 @@
 using System.Globalization;
 using Justice.Contracts;
-using Justice.Web.Services;
+using Justice.Web.Infrastructure.Authentication;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace Justice.Web.Pages;
@@ -16,81 +16,107 @@ public abstract class JusticePage : PageModel
         ModelState.AddModelError(key, exception.Message);
     }
 
-    protected void Notice(string message) => TempData["Notice"] = message;
-
+    protected void Notice(string message)
+    {
+        TempData["Notice"] = message;
+    }
 }
 
 public static class Display
 {
     private static readonly CultureInfo Russian = CultureInfo.GetCultureInfo("ru-RU");
-
-    public static string Role(UserRole role) => role switch
+    public static string Role(UserRole role)
     {
-        UserRole.Employee => "Исполнитель",
-        UserRole.Manager => "Менеджер",
-        UserRole.Administrator => "Администратор",
-        UserRole.Director => "Руководитель",
-        _ => role.ToString()
-    };
+        return role switch
+        {
+            UserRole.Employee => "Исполнитель",
+            UserRole.Manager => "Менеджер",
+            UserRole.Administrator => "Администратор",
+            UserRole.Director => "Руководитель",
+            _ => role.ToString()
+        };
+    }
 
-    public static string Account(AccountStatus status) => status switch
+    public static string Account(AccountStatus status)
     {
-        AccountStatus.Pending => "Ожидает подтверждения",
-        AccountStatus.Active => "Активна",
-        AccountStatus.Blocked => "Заблокирована",
-        AccountStatus.Rejected => "Отклонена",
-        _ => status.ToString()
-    };
+        return status switch
+        {
+            AccountStatus.Pending => "Ожидает подтверждения",
+            AccountStatus.Active => "Активна",
+            AccountStatus.Blocked => "Заблокирована",
+            AccountStatus.Rejected => "Отклонена",
+            _ => status.ToString()
+        };
+    }
 
-    public static string Task(WorkStatus status) => status switch
+    public static string Task(WorkStatus status)
     {
-        WorkStatus.Assigned => "Назначена",
-        WorkStatus.InProgress => "В работе",
-        WorkStatus.InReview => "На проверке",
-        WorkStatus.ChangesRequested => "На доработке",
-        WorkStatus.Accepted => "Принята",
-        _ => status.ToString()
-    };
+        return status switch
+        {
+            WorkStatus.Assigned => "Назначена",
+            WorkStatus.InProgress => "В работе",
+            WorkStatus.InReview => "На проверке",
+            WorkStatus.ChangesRequested => "На доработке",
+            WorkStatus.Accepted => "Принята",
+            _ => status.ToString()
+        };
+    }
 
-    public static string Timer(TimerState state) => state switch
+    public static string Timer(TimerState state)
     {
-        TimerState.Idle => "Учёт не начат",
-        TimerState.Running => "Активный учёт",
-        TimerState.Paused => "На паузе",
-        TimerState.Finished => "Учёт завершён",
-        _ => state.ToString()
-    };
+        return state switch
+        {
+            TimerState.Idle => "Учёт не начат",
+            TimerState.Running => "Активный учёт",
+            TimerState.Paused => "На паузе",
+            TimerState.Finished => "Учёт завершён",
+            _ => state.ToString()
+        };
+    }
 
-    public static string Review(ReviewDecision? decision) => decision switch
+    public static string Review(ReviewDecision? decision)
     {
-        ReviewDecision.Return => "Возвращён",
-        ReviewDecision.Accept => "Принят",
-        _ => "Ожидает проверки"
-    };
+        return decision switch
+        {
+            ReviewDecision.Return => "Возвращён",
+            ReviewDecision.Accept => "Принят",
+            _ => "Ожидает проверки"
+        };
+    }
 
-    public static string Number(decimal value) => value.ToString("0.##", Russian);
-    public static string Money(decimal value) => value.ToString("N2", Russian) + " ₽";
-    public static string Date(DateOnly value) => value.ToString("dd.MM.yyyy", Russian);
+    public static string Number(decimal value)
+    {
+        return value.ToString("0.##", Russian);
+    }
+
+    public static string Money(decimal value)
+    {
+        return value.ToString("N2", Russian) + " ₽";
+    }
+
+    public static string Date(DateOnly value)
+    {
+        return value.ToString("dd.MM.yyyy", Russian);
+    }
 }
 
 public sealed class CompanyClock(IConfiguration configuration)
 {
-    public TimeZoneInfo Zone
-    {
-        get;
-    } = TimeZoneInfo.FindSystemTimeZoneById(
-        configuration["Justice:TimeZone"] ?? "Europe/Moscow");
-
+    public TimeZoneInfo Zone { get; } = TimeZoneInfo.FindSystemTimeZoneById(configuration["Justice:TimeZone"] ?? "Europe/Moscow");
     public DateOnly Today => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, Zone).DateTime);
 
-    public DateTimeOffset ToUtc(DateTime local) =>
-        new(TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(local, DateTimeKind.Unspecified), Zone));
+    public DateTimeOffset ToUtc(DateTime local)
+    {
+        return new(TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(local, DateTimeKind.Unspecified), Zone));
+    }
 
-    public string Format(DateTimeOffset? instant) => instant is null
-        ? "—"
-        : TimeZoneInfo.ConvertTime(instant.Value, Zone).ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture);
+    public string Format(DateTimeOffset? instant)
+    {
+        return instant is null ? "—" : TimeZoneInfo.ConvertTime(instant.Value, Zone).ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture);
+    }
 
-    public string Input(DateTimeOffset? instant) => instant is null
-        ? ""
-        : TimeZoneInfo.ConvertTime(instant.Value, Zone).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+    public string Input(DateTimeOffset? instant)
+    {
+        return instant is null ? "" : TimeZoneInfo.ConvertTime(instant.Value, Zone).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+    }
 }

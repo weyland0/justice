@@ -9,6 +9,8 @@ public sealed class AuditModel(IAccounts accounts, IConfiguration configuration)
     public IReadOnlyList<AuditDto> Entries { get; private set; } = [];
     public CompanyClock Clock { get; } = new(configuration);
 
-    public async Task OnGetAsync(CancellationToken cancellationToken) =>
+    public async Task OnGetAsync(CancellationToken cancellationToken)
+    {
         Entries = await accounts.AccessAuditAsync(Actor, cancellationToken);
+    }
 }

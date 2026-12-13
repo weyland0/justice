@@ -26,9 +26,7 @@ public sealed record ReportItem(ReportDto Report)
     };
     public string SentIntervals => string.Join("; ", Report.IntervalsSnapshot.Select(i => $"{Display.LocalDate(i.Start)} — {(i.End is { } e ? Display.LocalDate(e) : "открыт")}"));
     public string CheckedIntervals => string.Join("; ", Report.ReviewedIntervals.Select(i => $"{Display.LocalDate(i.Start)} — {(i.End is { } e ? Display.LocalDate(e) : "открыт")}"));
-    public string Result => Report.ReviewedAt is { } reviewedAt
-        ? $"{Decision} · {Report.ReviewerName} · {Display.LocalDate(reviewedAt)}"
-        : Decision;
+    public string Result => Report.ReviewedAt is { } reviewedAt ? $"{Decision} · {Report.ReviewerName} · {Display.LocalDate(reviewedAt)}" : Decision;
 }
 
 public sealed record StatisticsItem(StatisticsRow Row)
@@ -41,13 +39,8 @@ public sealed record PaymentItem(PaymentDto Payment)
     public string Period => $"{Payment.From:dd.MM.yyyy} — {Payment.To:dd.MM.yyyy}";
     public string Salary => Display.Amount(Payment.Current.Salary);
     public string Bonus => Payment.Current.Bonus is { } bonus ? Display.Amount(bonus) : "—";
-
-    public IReadOnlyList<PaymentRevisionItem> Revisions => Payment.History
-        .Append(Payment.Current)
-        .DistinctBy(version => version.Version)
-        .OrderByDescending(version => version.Version)
-        .Select(version => new PaymentRevisionItem(version))
-        .ToArray();
+    public IReadOnlyList<PaymentRevisionItem> Revisions => Payment.History.Append(Payment.Current).DistinctBy(version => version.Version).OrderByDescending(version => version.Version)
+    .Select(version => new PaymentRevisionItem(version)).ToArray();
 }
 
 public sealed record PaymentRevisionItem(PaymentRevisionDto Revision)
@@ -55,27 +48,39 @@ public sealed record PaymentRevisionItem(PaymentRevisionDto Revision)
     public string Title => $"Редакция {Revision.Version} · {Display.LocalDate(Revision.SavedAt)}";
     public string Salary => Display.Amount(Revision.Salary);
     public string Bonus => Revision.Bonus is { } bonus ? Display.Amount(bonus) : "—";
-    public string Statistics => $"{Revision.Statistics.TaskCount} задач, " +
-        $"{Display.Hours(Revision.Statistics.ActualHours)} ч фактических, " +
-        $"{Display.Hours(Revision.Statistics.WeightedHours)} ч взвешенных";
+    public string Statistics => $"{Revision.Statistics.TaskCount} задач, " + $"{Display.Hours(Revision.Statistics.ActualHours)} ч фактических, " + $"{Display.Hours(Revision.Statistics.WeightedHours)} ч взвешенных";
 }
 
 internal static class Display
 {
     public static string Timezone { get; set; } = "Europe/Moscow";
+
     private static readonly CultureInfo Russian = CultureInfo.GetCultureInfo("ru-RU");
-
-    public static string Status(WorkStatus status) => status switch
+    public static string Status(WorkStatus status)
     {
-        WorkStatus.Assigned => "Назначена",
-        WorkStatus.InProgress => "В работе",
-        WorkStatus.InReview => "На проверке",
-        WorkStatus.ChangesRequested => "На доработке",
-        WorkStatus.Accepted => "Принята",
-        _ => "Неизвестный статус"
-    };
+        return status switch
+        {
+            WorkStatus.Assigned => "Назначена",
+            WorkStatus.InProgress => "В работе",
+            WorkStatus.InReview => "На проверке",
+            WorkStatus.ChangesRequested => "На доработке",
+            WorkStatus.Accepted => "Принята",
+            _ => "Неизвестный статус"
+        };
+    }
 
-    public static string LocalDate(DateTimeOffset date) => TimeZoneInfo.ConvertTime(date, TimeZoneInfo.FindSystemTimeZoneById(Timezone)).ToString("dd.MM.yyyy HH:mm:ss zzz", Russian);
-    public static string Amount(decimal value) => value.ToString("N2", Russian);
-    public static string Hours(decimal value) => value.ToString("0.##", Russian);
+    public static string LocalDate(DateTimeOffset date)
+    {
+        return TimeZoneInfo.ConvertTime(date, TimeZoneInfo.FindSystemTimeZoneById(Timezone)).ToString("dd.MM.yyyy HH:mm:ss zzz", Russian);
+    }
+
+    public static string Amount(decimal value)
+    {
+        return value.ToString("N2", Russian);
+    }
+
+    public static string Hours(decimal value)
+    {
+        return value.ToString("0.##", Russian);
+    }
 }

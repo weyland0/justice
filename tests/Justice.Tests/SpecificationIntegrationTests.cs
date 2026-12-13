@@ -1,9 +1,12 @@
 using System.Data;
-using System.Text.Json;
 using Justice.Contracts;
 using Justice.Web.Api;
+using Justice.Web.Application.Accounts;
+using Justice.Web.Application.Common;
+using Justice.Web.Application.Scales;
 using Justice.Web.Data;
-using Justice.Web.Services;
+using Justice.Web.Infrastructure.Authentication;
+using Justice.Web.Infrastructure.Time;
 using Justice.Web.Workflow;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -13,6 +16,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Npgsql;
+
 namespace Justice.Tests;
 
 [TestClass]
@@ -51,8 +55,8 @@ public sealed class SpecificationIntegrationTests
         });
         await db.SaveChangesAsync();
         var service = Management(db);
-        var scale = await service.SaveDefinitionAsync(head, null, new("Demo", ManagementService.DemoDefinitions, ManagementService.DemoRules));
-        await service.PublishScaleAsync(head, scale.Id, new(default)
+        var scale = await service.Scales.SaveDefinitionAsync(head, null, new("Demo", DemoScaleDefinition.Attributes, DemoScaleDefinition.Rules));
+        await service.Scales.PublishScaleAsync(head, scale.Id, new(default)
         {
             Version = scale.Version
         });
@@ -68,13 +72,13 @@ public sealed class SpecificationIntegrationTests
     }
     private JusticeDb Db() => new(options);
     private AccountsService Accounts(JusticeDb db) => new(db, new PasswordHasher<Account>(), clock);
-    private ManagementService Management(JusticeDb db) => new(db, Accounts(db), clock, company);
-    private WorkflowService Workflow(JusticeDb db) => new(db, Accounts(db), Management(db), clock);
+    private TestServices Management(JusticeDb db) => new(db, Accounts(db), clock, company);
+    private IWorkflow Workflow(JusticeDb db) => TestServices.Workflow(db, Accounts(db), Management(db), clock);
     private async Task<WorkTaskDto> Assign()
     {
         await using var db = Db();
         var m = Management(db);
-        var scale = await m.ActiveScaleAsync(manager);
+        var scale = await m.Scales.ActiveScaleAsync(manager);
         return await Workflow(db).AssignAsync(manager, new(employee, "Task", "Description", "Result", scale.Options.Single(x => x.Coefficient == 1.5m).Id));
     }
     private async Task<WorkTaskDto> Timer(Guid task, TimerAction action)
@@ -150,7 +154,7 @@ public sealed class SpecificationIntegrationTests
         var period = new PeriodQuery(new(2026, 11, 1), new(2026, 12, 1), employee);
         StatisticsDto viewed;
         await using (var db = Db())
-            viewed = await Management(db).StatisticsAsync(manager, period);
+            viewed = await Management(db).Statistics.StatisticsAsync(manager, period);
         var second = await ReviewReady();
         await using (var db = Db())
         {
@@ -159,14 +163,14 @@ public sealed class SpecificationIntegrationTests
         var request = new SavePaymentRequest(employee, period.From, period.To, 30000, 3000, "Accepted", null, Guid.NewGuid()) { StatisticsRevision = viewed.Revision };
         await using (var db = Db())
         {
-            var e = await Error(409, () => Management(db).SavePaymentAsync(manager, request));
+            var e = await Error(409, () => Management(db).Payments.SavePaymentAsync(manager, request));
             Assert.AreEqual("STATS_CHANGED", e.Error.Code);
             Assert.AreEqual(0, await db.Set<Payment>().CountAsync());
         }
         await using (var db = Db())
         {
-            var current = await Management(db).StatisticsAsync(manager, period);
-            await Management(db).SavePaymentAsync(manager, request with
+            var current = await Management(db).Statistics.StatisticsAsync(manager, period);
+            await Management(db).Payments.SavePaymentAsync(manager, request with
             {
                 RequestId = Guid.NewGuid(),
                 StatisticsRevision = current.Revision
@@ -179,8 +183,8 @@ public sealed class SpecificationIntegrationTests
                 From = new(2026, 11, 15),
                 To = new(2026, 12, 15)
             };
-            var stats = await Management(db).StatisticsAsync(manager, overlap);
-            var e = await Error(409, () => Management(db).SavePaymentAsync(manager, request with { From = overlap.From, To = overlap.To, RequestId = Guid.NewGuid(), StatisticsRevision = stats.Revision }));
+            var stats = await Management(db).Statistics.StatisticsAsync(manager, overlap);
+            var e = await Error(409, () => Management(db).Payments.SavePaymentAsync(manager, request with { From = overlap.From, To = overlap.To, RequestId = Guid.NewGuid(), StatisticsRevision = stats.Revision }));
             Assert.AreEqual("PERIOD_OVERLAP", e.Error.Code);
         }
     }
@@ -230,9 +234,9 @@ public sealed class SpecificationIntegrationTests
     {
         await using var db = Db();
         var m = Management(db);
-        await Error(400, () => m.SaveDefinitionAsync(head, null, new("Incomplete", ManagementService.DemoDefinitions, ManagementService.DemoRules.Take(3).ToArray())));
-        var s = await m.SaveDefinitionAsync(head, null, new("Future", ManagementService.DemoDefinitions, ManagementService.DemoRules));
-        await Error(400, () => m.PublishScaleAsync(head, s.Id, new(clock.GetUtcNow().AddSeconds(-1)) { Version = s.Version }));
+        await Error(400, () => m.Scales.SaveDefinitionAsync(head, null, new("Incomplete", DemoScaleDefinition.Attributes, DemoScaleDefinition.Rules.Take(3).ToArray())));
+        var s = await m.Scales.SaveDefinitionAsync(head, null, new("Future", DemoScaleDefinition.Attributes, DemoScaleDefinition.Rules));
+        await Error(400, () => m.Scales.PublishScaleAsync(head, s.Id, new(clock.GetUtcNow().AddSeconds(-1)) { Version = s.Version }));
     }
     [TestMethod]
     public async Task IdempotentAssignmentReplaysAndRejectsChangedBody()
@@ -243,11 +247,11 @@ public sealed class SpecificationIntegrationTests
         {
             await using var db = Db();
             var m = Management(db);
-            var scale = await m.ActiveScaleAsync(manager);
+            var scale = await m.Scales.ActiveScaleAsync(manager);
             var input = new AssignTaskRequest(employee, title, "Description", "Expected", scale.Options[0].Id);
             var opts = new Microsoft.AspNetCore.Http.Json.JsonOptions();
             opts.SerializerOptions.Converters.Add(new DecimalStringConverter());
-            return await new Mutations(db, Accounts(db), Options.Create(opts)).RunAsync(manager, key, "v1.test.assign", input, UserRole.Manager, "employee", employee, () => Workflow(db).AssignAsync(manager, input), 201);
+            return await new MutationExecutor(db, Accounts(db), Options.Create(opts)).RunAsync(manager, key, "v1.test.assign", input, UserRole.Manager, "employee", employee, () => Workflow(db).AssignAsync(manager, input), 201);
         }
         var first = await Send("Original");
         id = first.Body.GetProperty("id").GetGuid();
@@ -267,7 +271,7 @@ public sealed class SpecificationIntegrationTests
         foreach (var n in new[] { 1, 2 })
             db.Add(new WorkTask { Id = Guid.NewGuid(), EmployeeId = employee, ManagerId = manager, Title = "18s", Description = "d", ExpectedResult = "r", Coefficient = 1, Status = WorkStatus.Accepted, TimerState = TimerState.Finished, CreatedAt = clock.GetUtcNow(), AcceptedAt = clock.GetUtcNow(), ActualMilliseconds = 18000, WeightedMilliseconds = 18000, ActualHours = .005m, WeightedHours = .005m });
         await db.SaveChangesAsync();
-        var s = await Management(db).StatisticsAsync(manager, new(from, to, employee));
+        var s = await Management(db).Statistics.StatisticsAsync(manager, new(from, to, employee));
         Assert.AreEqual(36000L, s.ActualMilliseconds);
         Assert.AreEqual(.01m, s.ActualHours);
         Assert.AreEqual(.01m, s.WeightedHours);
@@ -278,9 +282,9 @@ public sealed class SpecificationIntegrationTests
     {
         await using var db = Db();
         var m = Management(db);
-        var definitions = ManagementService.DemoDefinitions.Append(new AttributeDefinition("RISK", "Риск", [new("LOW", "Низкий"), new("HIGH", "Высокий")])).ToArray();
-        var rules = ManagementService.DemoRules.SelectMany(r => new[] { "LOW", "HIGH" }.Select(v => new ScaleRule(new Dictionary<string, string>(r.Attributes) { { "RISK", v } }, r.Coefficient))).ToArray();
-        var scale = await m.SaveDefinitionAsync(head, null, new("Three attributes", definitions, rules));
+        var definitions = DemoScaleDefinition.Attributes.Append(new AttributeDefinition("RISK", "Риск", [new("LOW", "Низкий"), new("HIGH", "Высокий")])).ToArray();
+        var rules = DemoScaleDefinition.Rules.SelectMany(r => new[] { "LOW", "HIGH" }.Select(v => new ScaleRule(new Dictionary<string, string>(r.Attributes) { { "RISK", v } }, r.Coefficient))).ToArray();
+        var scale = await m.Scales.SaveDefinitionAsync(head, null, new("Three attributes", definitions, rules));
         Assert.AreEqual(8, scale.Options.Count);
     }
     private sealed class Clock(DateTimeOffset now) : TimeProvider

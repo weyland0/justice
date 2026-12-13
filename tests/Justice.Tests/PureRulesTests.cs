@@ -1,6 +1,7 @@
 using Justice.Contracts;
 using Justice.Web.Workflow;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+
 namespace Justice.Tests;
 
 [TestClass]

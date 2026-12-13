@@ -1,14 +1,14 @@
 @page
 @model Justice.Web.Pages.Director.ScalesModel
 @using System.Text.Json
-@using Justice.Web.Services
+@using Justice.Web.Application.Scales
 @{ViewData["Title"]="Шкалы сложности";var jsonOptions=new JsonSerializerOptions(JsonSerializerDefaults.Web);}
 <h1>Шкалы сложности</h1><div asp-validation-summary="All" class="validation"></div>
 <p>Проект можно редактировать. Утверждённая версия неизменяема; новые задачи используют действующую на момент назначения шкалу.</p>
 <section class="panel"><h2>Новый проект</h2>
 <form method="post" asp-page-handler="Save" class="scale-editor stack">
 <input type="hidden" name="RequestId" value="@Guid.NewGuid()" /><input type="hidden" name="Definition" class="definition-json" />
-<script type="application/json" class="definition-initial">@Html.Raw(JsonSerializer.Serialize(new ScaleDefinitionRequest("ДЕМО-1",ManagementService.DemoDefinitions,ManagementService.DemoRules),jsonOptions))</script>
+<script type="application/json" class="definition-initial">@Html.Raw(JsonSerializer.Serialize(new ScaleDefinitionRequest("ДЕМО-1",DemoScaleDefinition.Attributes,DemoScaleDefinition.Rules),jsonOptions))</script>
 <div class="editor-content"></div><button type="submit" class="button">Создать проект</button></form></section>
 @foreach(var scale in Model.Scales){
 <section class="panel"><h2>@scale.Name</h2><p>Версия записи @scale.Version · @(scale.EffectiveAt==null?"Проект":"Утверждена")</p>

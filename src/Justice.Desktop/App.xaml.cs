@@ -8,11 +8,9 @@ namespace Justice.Desktop;
 public partial class App : Application
 {
     private HttpClient? client;
-
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-
         Uri endpoint;
         try
         {
@@ -34,7 +32,6 @@ public partial class App : Application
             BaseAddress = endpoint,
             Timeout = TimeSpan.FromSeconds(15)
         };
-
         MainWindow = new MainWindow(new MainViewModel(new JusticeApi(client), endpoint));
         MainWindow.Show();
     }

@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Justice.Contracts;
-using Justice.Web.Services;
+using Justice.Web.Infrastructure.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -18,14 +18,17 @@ public sealed class LoginModel(IAccounts accounts) : JusticePage
         get; set;
     }
 
-    public IActionResult OnGet() => User.Identity?.IsAuthenticated == true
-        ? RedirectToPage("/Index")
-        : Page();
+    public IActionResult OnGet()
+    {
+        return User.Identity?.IsAuthenticated == true ? RedirectToPage("/Index") : Page();
+    }
 
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid)
+        {
             return Page();
+        }
 
         try
         {
@@ -38,7 +41,9 @@ public sealed class LoginModel(IAccounts accounts) : JusticePage
 
             await WebSession.SignInAsync(HttpContext, user, cancellationToken);
             if (user.RequirePasswordChange)
+            {
                 return RedirectToPage("/Password");
+            }
 
             return Url.IsLocalUrl(ReturnUrl) ? LocalRedirect(ReturnUrl!) : RedirectToPage("/Index");
         }

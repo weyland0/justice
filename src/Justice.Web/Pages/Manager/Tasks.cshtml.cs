@@ -6,7 +6,11 @@ using Microsoft.AspNetCore.Mvc;
 namespace Justice.Web.Pages.Manager;
 
 [Authorize(Roles = nameof(UserRole.Manager))]
-public sealed class TasksModel(IWorkflow workflow, IAccounts accounts, IManagement management, Justice.Web.Api.Mutations mutations) : JusticePage
+public sealed class TasksModel(
+    IWorkflow workflow,
+    IAccounts accounts,
+    IScales management,
+    Justice.Web.Application.Common.MutationExecutor mutations) : JusticePage
 {
     [BindProperty(SupportsGet = true)]
     public WorkStatus? Status
@@ -16,7 +20,6 @@ public sealed class TasksModel(IWorkflow workflow, IAccounts accounts, IManageme
 
     [BindProperty]
     public Assignment Input { get; set; } = new();
-
     public IReadOnlyList<WorkTaskDto> Tasks { get; private set; } = [];
     public IReadOnlyList<UserDto> Employees { get; private set; } = [];
     public ScaleDto? Scale
@@ -28,22 +31,41 @@ public sealed class TasksModel(IWorkflow workflow, IAccounts accounts, IManageme
         get; private set;
     }
 
-    public async Task OnGetAsync(CancellationToken cancellationToken) => await LoadAsync(cancellationToken);
+    public async Task OnGetAsync(CancellationToken cancellationToken)
+    {
+        await LoadAsync(cancellationToken);
+    }
 
     public async Task<IActionResult> OnPostAssignAsync(CancellationToken cancellationToken)
     {
         if (Input.EmployeeId == Guid.Empty)
+        {
             ModelState.AddModelError("Input.EmployeeId", "Выберите исполнителя.");
+        }
+
         if (Input.ScaleOptionId == Guid.Empty)
+        {
             ModelState.AddModelError("Input.ScaleOptionId", "Выберите сложность.");
+        }
 
         if (ModelState.IsValid)
         {
             try
             {
-                var result = await mutations.RunAsync(Actor, Input.RequestId, "web.tasks.create", Input, UserRole.Manager, "employee", Input.EmployeeId, () => workflow.AssignAsync(Actor, new AssignTaskRequest(
-                    Input.EmployeeId, Input.Title, Input.Description, Input.ExpectedResult, Input.ScaleOptionId),
-                    cancellationToken), 201, cancellationToken);
+                var result = await mutations.RunAsync(
+                    Actor,
+                    Input.RequestId,
+                    "web.tasks.create",
+                    Input,
+                    UserRole.Manager,
+                    "employee",
+                    Input.EmployeeId,
+                    () => workflow.AssignAsync(
+                        Actor,
+                        new AssignTaskRequest(Input.EmployeeId, Input.Title, Input.Description, Input.ExpectedResult, Input.ScaleOptionId),
+                        cancellationToken),
+                    201,
+                    cancellationToken);
                 Notice("Задача назначена.");
                 return RedirectToPage("./TaskDetails", new
                 {
