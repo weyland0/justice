@@ -12,7 +12,7 @@
         <label>
             Подразделение
             <select asp-for="DepartmentId">
-                
+
                 @foreach (var department in Model.Departments)
                 {
                     <option value="@department.Id">@department.Name</option>
